@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply h-full;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+  }
+
+  body {
+    @apply min-h-full overflow-x-hidden bg-scada-bg font-sans text-slate-100 antialiased;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    background-image:
+      radial-gradient(1100px 560px at 18% -12%, rgba(0, 120, 212, 0.2), transparent 62%),
+      radial-gradient(900px 480px at 100% 0%, rgba(56, 189, 248, 0.09), transparent 58%),
+      radial-gradient(700px 500px at 50% 110%, rgba(0, 245, 212, 0.045), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  #root {
+    @apply min-h-full;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid rgba(56, 189, 248, 0.85);
+    outline-offset: 2px;
+  }
+
+  input[type='datetime-local'] {
+    color-scheme: dark;
+  }
+
+  input[type='datetime-local']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.65;
+  }
+
+  input[type='datetime-local']:disabled::-webkit-calendar-picker-indicator {
+    opacity: 0.25;
+  }
+
+  main:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    overflow-y: auto;
+    border-radius: 0;
+    background: #ffffff;
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56, 189, 248, 0.3) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: rgba(56, 189, 248, 0.28);
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .text-glow {
+    text-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

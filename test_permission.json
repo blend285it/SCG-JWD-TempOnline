@@ -1,0 +1,15 @@
+[
+  {
+    "username": "Admin",
+    "password": "027220245",
+    "level": "Administrator",
+    "room_permission": {
+      "000AF67C01AC": ["room1", "room2", "room3", "room4"],
+      "000AF61477A6": ["room1"]
+    },
+    "export_limit": "Unlimited",
+    "export_interval": "15min",
+    "hashPassword": "d118d97caa0c07e8ea785fab4e1ccb141d433e9822bb349b53a00709574e68cf",
+    "name": "Administrator_test"
+  }
+]
