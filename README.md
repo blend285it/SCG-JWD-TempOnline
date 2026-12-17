@@ -8,9 +8,10 @@
 - แสดง Host และห้องที่บัญชีมีสิทธิ์เข้าถึง พร้อมข้อมูลอุณหภูมิและกราฟจาก telemetry จริง
 - เลือกช่วงข้อมูล 24 ชั่วโมง, 3 วัน, 1 สัปดาห์, 2 สัปดาห์ หรือระบุ From–To เอง โดยจำกัดช่วงที่เลือกไม่เกิน 31 วัน
 - Refresh telemetry และส่งออกข้อมูลห้องที่เลือกเป็น CSV หรือทุกห้องที่มีข้อมูลเป็น Excel แยก Worksheet
-- ดูและจัดการ Setpoint/Defrost settings ตามสิทธิ์และข้อมูลที่ backend ส่งมา
-- แก้ไขจุดบนกราฟสำหรับ Administrator ทั้งอุณหภูมิและ Setpoint พร้อม preview, Undo/Cancel และบันทึกไปยัง backend
-- ดู System Logs และ Audit Logs สำหรับ Administrator; Audit Logs รองรับ pagination จาก backend
+- เมนู Setpoint และ Defrost settings สำหรับ Administrator เท่านั้น
+- จัดการ Setpoint เป็นชุดต่อห้องด้วย Group 1–10 และบันทึก Min/Max ทั้งห้องผ่าน Save room
+- แก้ไขจุดข้อมูลกราฟสำหรับ Administrator ที่มีสิทธิ์ห้องนั้น พร้อม preview, Undo/Cancel และบันทึกไปยัง backend
+- ดู System Logs และ Edit TempLogs สำหรับ Administrator; Edit TempLogs รองรับ pagination จาก backend
 - รองรับหน้าจอ Desktop, Tablet และ Mobile
 
 > ข้อมูล telemetry บน Dashboard มาจาก API ไม่ได้สร้างค่าจำลองขึ้นมาแสดง อย่างไรก็ตาม หน้าตั้งค่า Defrost จะแสดง sample values เมื่อไม่มีข้อมูลที่บันทึกไว้หรือโหลด API ไม่สำเร็จ และการสั่ง Defrost ด้วยตนเองเป็นการจำลองสถานะในหน้าเว็บเป็นเวลา 12 วินาที
@@ -85,13 +86,13 @@ Vite จะ proxy path ที่ตรงกับ `VITE_API_PROXY_CONTEXT` ท�
 | `GET` | `/api/all_configuration` | โหลดรายการ Host; frontend คาดหวัง `{ status: "ok", data: [{ mac, host }] }` |
 | `POST` | `/api/data` | โหลด telemetry ด้วย `{ mac, key }` |
 | `GET` | `/api/room_setpoints` | โหลด Setpoint และข้อมูล Coil ของแต่ละห้อง |
-| `POST` | `/api/save/room_setpoints` | บันทึก Setpoint ทั้งห้องหรือเฉพาะ Coil |
+| `POST` | `/api/save/room_setpoints` | บันทึก Setpoint ทั้งห้องหรือ Coil รายการ |
 | `POST` | `/api/save-rooms` | บันทึกการเปลี่ยน Room ID |
 | `GET` | `/api/defrost-settings` | โหลดตาราง Defrost และ limits |
 | `POST` | `/api/save-defrost-settings` | บันทึก Defrost settings ตาม MAC, room และ coils |
 | `POST` | `/api/data/update` | บันทึกการแก้ไขจุดข้อมูลบนกราฟ |
 | `GET` | `/api/systemlogs` | โหลด System Logs |
-| `GET` | `/api/editTempLogs` | โหลด Audit Logs พร้อม pagination |
+| `GET` | `/api/editTempLogs` | โหลด Edit TempLogs พร้อม pagination |
 
 ### รูปแบบข้อมูลที่สำคัญ
 
@@ -99,14 +100,16 @@ Vite จะ proxy path ที่ตรงกับ `VITE_API_PROXY_CONTEXT` ท�
 - Telemetry response ต้องมี `data` เป็น array ของ records ที่มี `timestamp` และ `room`; แต่ละห้องมี `coils` ซึ่งประกอบด้วย `coil_no`, `value` และอาจมี `_id`, `dev_id`, `name`, `unit`
 - การแก้ไขกราฟต้องมี record/coil ID และ `dev_id` ที่ใช้งานได้ หากไม่มี metadata เหล่านี้ UI จะไม่อนุญาตให้ stage การแก้ไข
 - `/api/data/update` รับ `{ mac, room, reason, edits }`; แต่ละ edit มี `_id`, `timestamp`, `dev_id`, `coil_no`, `old_value`, `new_value` และอาจมี `bucket_from`/`bucket_to` เมื่อมี `export_interval` ที่รองรับใน JWT การบันทึกแบ่งเป็น batches ละไม่เกิน 500 edits
-- Setpoint payload ระบุ `mac`, `room` และ `coil_no` พร้อม `min_temp`, `max_temp`, `defrost_min`, `defrost_max`; การบันทึกทั้งห้องส่ง `coils` เป็น array
+- Setpoint payload ของหน้าจัดการระบุ `mac`, `room`, `setpoint_group` และ `coils` เป็น array โดยแต่ละ Coil มี `coil_no`, `min_temp`, `max_temp`; รองรับ payload รูปแบบ coil เดียวที่ API เดิมใช้
 - Defrost payload ใช้ `{ mac, room, coils }`; แต่ละ Coil มี `coil_no`, `defrost_times`, `duration`, `min_temp`, `max_temp` และ `enabled`
 - `/api/editTempLogs` รับ `page` และ `limit` พร้อมตัวกรองที่ UI ใช้ เช่น `username`, `from`, `to`; response แบบ paginated มี metadata เช่น `total`, `totalPages`, `from`, `to`, `hasNextPage`, `hasPrevPage` และ `data` แถบ pagination จะแสดงเมื่อมีมากกว่าหนึ่งหน้า
+- Setpoint groups ใน UI มี `Group 1`–`Group 10` และรายการ Cold rooms ถูกจัดเป็น card ตาม `setpoint_group` เรียง 1–10; กลุ่มที่ไม่มีค่าแสดงเป็น `Unassigned`
+- ห้องที่มี Coil ชื่อ Setpoint จะใช้ค่า Coil/named series นั้นแสดงใน Coil card; หากไม่มีจะไม่แสดงค่าดังกล่าว
 
 ## สิทธิ์และข้อมูล
 
 - ห้องที่แสดงใน Dashboard และหน้าตั้งค่าจะถูกกรองตาม `room_permission` ของผู้ใช้และ MAC ของ Host
-- UI ใช้ claim `level: "Administrator"` ใน JWT เพื่อแสดงความสามารถสำหรับผู้ดูแล เช่น Chart Edit และ Logs; backend ต้องตรวจสิทธิ์ซ้ำทุก request
+- UI ใช้ claim `level: "Administrator"` ใน JWT เพื่อแสดงเมนู Setpoint, Defrost settings และ System logs รวมถึงความสามารถ Chart Edit/Logs; backend ต้องตรวจสิทธิ์ซ้ำทุก request
 - User ทั่วไปจัดการได้เฉพาะข้อมูลและห้องที่ได้รับอนุญาตตาม backend
 - Gallery รูปภาพที่ผู้ใช้อัปโหลดเก็บใน IndexedDB ของ browser เครื่องนั้น ไม่ได้ส่งไป backend
 - Room IDs และค่าเริ่มต้นบางรายการใน `src/data/monitoring.js` เป็น metadata/fallback ของ UI ไม่ใช่ telemetry ที่อ่านจาก sensor
@@ -134,7 +137,7 @@ src/
     ├── chartData.js            # บันทึก chart edits
     ├── roomSetpoints.js        # Setpoint และ Room API
     ├── defrostSettings.js      # Defrost settings API
-    ├── systemLogs.js           # System/Audit Logs และ pagination
+    ├── systemLogs.js           # System Logs และ Edit TempLogs/pagination
     ├── exportCsv.js            # CSV และ Excel export
     ├── temperatureSimulation.js # สร้าง preview ค่าอุณหภูมิใน Edit Mode
     └── imageGallery.js         # จัดเก็บรูปใน IndexedDB

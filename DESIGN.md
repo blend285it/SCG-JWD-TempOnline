@@ -26,18 +26,19 @@ Temperature Online เป็นเว็บ dashboard สำหรับติ�
 
 ```text
 +------------------------------------------------------------------------+
-| Header: โลโก้ / ชื่อระบบ / นาฬิกา / Home / Users / Setpoint / ...     |
+| Header: โลโก้ / ชื่อระบบ / นาฬิกา / Home / Users / เมนูผู้ดูแล / ...  |
 +-----------------------------+------------------------------------------+
 | Sidebar                     | Monitoring panel                         |
 | - ผู้ใช้และห้องที่เข้าถึงได้ | - ชื่อห้องและสถานะข้อมูล                |
-| - ช่วงเวลาและตัวกรอง         | - กราฟอุณหภูมิและ setpoint              |
-| - Refresh / Export            | - สรุปค่าและรายการ cooling coil          |
+| - จัดกลุ่ม Cold rooms ตาม setpoint_group | - กราฟอุณหภูมิและ setpoint    |
+| - ช่วงเวลาและตัวกรอง         | - สถิติอุณหภูมิและ setpoint             |
+| - Refresh / Export            | - รายการ cooling coil                    |
 +-----------------------------+------------------------------------------+
 ```
 
-- **Header** — โลโก้และชื่อระบบ, นาฬิกา, ปุ่ม Home, Users, Setpoint, Defrost settings, System logs (Administrator เท่านั้น) และ Logout
-- **Sidebar** — ชื่อผู้ใช้, สถานะ Online, ปุ่มเลือกห้องที่ผู้ใช้ได้รับอนุญาต, preset ช่วงเวลา, วันเวลาเริ่ม/สิ้นสุด, ตัวเลือก Now, Refresh, Export และ Export all
-- **Monitoring panel** — ห้องที่เลือก, จำนวน sensor, เวลาที่ sync, กราฟ, สถิติอุณหภูมิและ setpoint, เมนูตัวเลือกกราฟ และ cooling coil/setpoint cards
+- **Header** — โลโก้และชื่อระบบ, นาฬิกา, ปุ่ม Home, Users และ Logout; Setpoint, Defrost settings และ System logs แสดงเฉพาะผู้ที่มี JWT claim `level: "Administrator"`
+- **Sidebar** — ชื่อผู้ใช้, สถานะ Online, Cold rooms แยกเป็น card ตาม `setpoint_group` เรียง Group 1–10, preset ช่วงเวลา, วันเวลาเริ่ม/สิ้นสุด, ตัวเลือก Now, Refresh, Export และ Export all; บน desktop Cold rooms มีพื้นที่ scroll แยกจาก Selected data
+- **Monitoring panel** — ห้องที่เลือก, จำนวน sensor, เวลาที่ sync, กราฟ, สถิติอุณหภูมิ, เมนูตัวเลือกกราฟ และ cooling coil cards; ค่าจาก Coil ที่ชื่อ setpoint/Set point แสดงร่วมใน card เมื่อมี series นั้น หากไม่มีจะไม่แสดง
 - **Modal และ Toast** — ใช้สำหรับหน้าจัดการผู้ใช้, รูปภาพหน้า Home, setpoint, defrost settings, system logs, logout และการแจ้งผลการทำงาน
 
 ที่ breakpoint `xl` sidebar จะอยู่ด้านซ้ายและ monitoring panel อยู่ด้านขวาในความสูงหน้าจอ ส่วนจอเล็กจะเรียง sidebar ไว้เหนือ monitoring panel ปุ่ม navigation ซ่อนข้อความบางส่วนบนจอแคบและยังคงมี accessible label
@@ -70,14 +71,16 @@ Temperature Online เป็นเว็บ dashboard สำหรับติ�
 - แสดงเวลาและช่วงข้อมูลที่เลือก รวมถึงค่าเฉลี่ย ต่ำสุด และสูงสุด พร้อมขอบเขต setpoint
 - เมนูกราฟควบคุมการแสดง grid, defrost shading, fullscreen, refresh และ export CSV
 - ตรวจจับค่า sensor ที่อยู่นอกช่วง setpoint และแสดงสถานะเตือนใน panel/card
-- มีโหมดแก้ไข/จำลองกราฟสำหรับ Administrator ที่มีสิทธิ์ในห้องนั้น: ปรับจุดหรือช่วงข้อมูล, สุ่ม/จำลองค่า, ตรวจทานการแก้ไข, ยกเลิกหรือบันทึกพร้อมเหตุผล
+- มีโหมดแก้ไข/จำลองกราฟสำหรับ Administrator ที่มีสิทธิ์ในห้องนั้น: ปรับจุดหรือช่วงข้อมูลและสุ่ม/จำลองค่า; ตัวเลือก Defrost Low/High, jitter และข้อมูล schedule แสดงเฉพาะเมื่อเลือก `Use Defrost Schedule`
+- ค่าเริ่มต้นของ `Use Defrost Schedule` ไม่ถูกเลือก
 - การแก้ไขกราฟต้องมี id ของจุดข้อมูลและ device id จากข้อมูลจุดหรือ configuration จึงอาจไม่สามารถแก้ไขได้ทุกจุด
 
-การ์ดด้านล่างกราฟสร้างจาก coil และ setpoint ที่มีจริงในข้อมูล โดยแสดงค่า หน่วย แนวโน้ม สถานะการบันทึก ขอบเขตอุณหภูมิ และสถานะ defrost เมื่อมี แทนการบังคับให้มีสามการ์ดหรือใช้ค่าตัวอย่างคงที่
+การ์ดด้านล่างกราฟสร้างจาก Coil ที่ไม่ใช่ setpoint ที่มีจริงในข้อมูล Coil setpoint จะไม่สร้าง card แยก; หากมี Coil ชื่อ setpoint ค่า latest ของมันจะถูกนำไปแสดงในตำแหน่ง setpoint ของ card อื่นตามที่มีอยู่ หากไม่มีจะซ่อนจุดแสดงนั้น
 
 ## 5. การเลือกห้อง ช่วงเวลา และสิทธิ์
 
 - รายการห้องมาจาก telemetry ที่โหลดได้และถูกจำกัดด้วย `room_permission` ของผู้ใช้ รวมถึง MAC/host ที่ผูกกับห้องนั้น
+- Cold rooms จัดเป็นกลุ่มตาม `setpoint_group` เรียงจาก Group 1–10 และเพิ่มพื้นที่ scroll/padding บน desktop เพื่อไม่ให้เบียดหรือบัง Selected data; ห้องที่ไม่มี group ใช้ `Unassigned`
 - ชื่อห้องและกลุ่มเริ่มต้นอ้างอิงจาก `src/data/monitoring.js`; รายการห้องที่แสดงจริงขึ้นกับข้อมูลและสิทธิ์จาก API
 - มีช่วงเวลาสำเร็จรูป 24 ชั่วโมง, 3 วัน, 1 สัปดาห์ และ 2 สัปดาห์ พร้อมช่วงกำหนดเองจาก datetime-local
 - ตรวจสอบวันที่ไม่ถูกต้อง, เวลาเริ่มต้องก่อนเวลาสิ้นสุด และช่วงที่เลือกต้องไม่เกิน 31 วัน
@@ -118,7 +121,7 @@ API clients อยู่ใน `src/lib/` และเรียก endpoint แ�
 - Room setpoints และข้อมูลห้อง: `/api/room_setpoints`, `/api/save/room_setpoints`, `/api/save-rooms`
 - Defrost settings: `/api/defrost-settings`, `/api/save-defrost-settings`
 - การแก้ไขจุด telemetry: `/api/data/update`
-- System และ edit audit logs: `/api/systemlogs`, `/api/editTempLogs`
+- System Logs และ Edit TempLogs: `/api/systemlogs`, `/api/editTempLogs`
 
 token และ username ถูกเก็บใน browser `localStorage`; ระบบรองรับย้ายค่าเก่าจาก `sessionStorage` และตรวจสอบวันหมดอายุของ token การตรวจสิทธิ์ใน UI ใช้ข้อมูลบัญชี/claims เพื่อจำกัดการแสดงผลและ action
 
