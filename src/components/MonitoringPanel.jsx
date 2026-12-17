@@ -8,7 +8,6 @@ import {
   Radio,
   RefreshCw,
   Snowflake,
-  Thermometer,
 
   Pencil,
 } from 'lucide-react'
@@ -187,10 +186,6 @@ export default function MonitoringPanel({
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[9px] font-semibold text-slate-500">
-            <Thermometer className="h-3 w-3 text-sky-500" />
-            {data?.series.length ?? 0} sensors
-          </span>
           <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[9px] font-semibold text-slate-500">
             <Radio className="h-3 w-3 text-emerald-500" />
             Synced {data ? formatClock(new Date(data.end)) : '—'}

@@ -1631,20 +1631,22 @@ export default function App() {
         <span>© 2026 Dixell(Asia) Co.,Ltd</span>
       </footer>
 
-      <UserManagementModal
-        open={modal === 'users'}
-        onClose={closeModal}
-        onAddImages={handleAddImages}
-        imageCount={gallery.length}
-        users={users}
-        availableRooms={userAvailableRooms}
-        token={authToken}
-        currentUsername={currentUsername}
-        onReloadUsers={() => setUsersReloadKey((key) => key + 1)}
-        onNotify={notify}
-        usersLoading={usersLoading}
-        usersError={usersError}
-      />
+      {isAdministrator && (
+        <UserManagementModal
+          open={modal === 'users'}
+          onClose={closeModal}
+          onAddImages={handleAddImages}
+          imageCount={gallery.length}
+          users={users}
+          availableRooms={userAvailableRooms}
+          token={authToken}
+          currentUsername={currentUsername}
+          onReloadUsers={() => setUsersReloadKey((key) => key + 1)}
+          onNotify={notify}
+          usersLoading={usersLoading}
+          usersError={usersError}
+        />
+      )}
       <HomeImageModal
         open={modal === 'homeImages'}
         images={gallery}

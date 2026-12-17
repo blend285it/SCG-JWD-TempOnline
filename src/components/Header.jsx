@@ -113,14 +113,14 @@ export default function Header({
               onClick={onHome}
               active={!activeModal || activeModal === 'homeImages'}
             />
-            <NavButton
-              icon={UsersRound}
-              label="Users"
-              onClick={() => onOpenModal('users')}
-              active={activeModal === 'users'}
-            />
             {isAdministrator && (
               <>
+                <NavButton
+                  icon={UsersRound}
+                  label="Users"
+                  onClick={() => onOpenModal('users')}
+                  active={activeModal === 'users'}
+                />
                 <NavButton
                   icon={SlidersHorizontal}
                   label="Setpoint"
