@@ -627,272 +627,6 @@
         ]
     },
     {
-        "id": "a74e3e0c5e7a4f6c",
-        "type": "comment",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Room Settings (Multi-MAC & Xweb Telemetry)",
-        "info": "",
-        "x": 250,
-        "y": 780,
-        "wires": []
-    },
-    {
-        "id": "96433dd2f8d9b994",
-        "type": "http in",
-        "z": "43d643e7c6f2c9d5",
-        "name": "",
-        "url": "/room-settings",
-        "method": "get",
-        "upload": false,
-        "skipBodyParsing": false,
-        "swaggerDoc": "",
-        "x": 160,
-        "y": 860,
-        "wires": [
-            [
-                "acd53284bea6106a"
-            ]
-        ]
-    },
-    {
-        "id": "acd53284bea6106a",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "1. Set Path room_settings",
-        "func": "msg.filename = \"/data/room_settings.json\";\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 390,
-        "y": 860,
-        "wires": [
-            [
-                "bc257e28dd3c404c"
-            ]
-        ]
-    },
-    {
-        "id": "bc257e28dd3c404c",
-        "type": "file in",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Read /data/room_settings.json",
-        "filename": "filename",
-        "filenameType": "msg",
-        "format": "utf8",
-        "chunk": false,
-        "sendError": false,
-        "encoding": "none",
-        "allProps": false,
-        "x": 650,
-        "y": 860,
-        "wires": [
-            [
-                "faed20cbd389c02e"
-            ]
-        ]
-    },
-    {
-        "id": "92b12861dab1ce24",
-        "type": "catch",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Catch (ถ้ายังไม่มี room_settings)",
-        "scope": [
-            "bc257e28dd3c404c"
-        ],
-        "uncaught": false,
-        "x": 580,
-        "y": 800,
-        "wires": [
-            [
-                "38336fc26a120429"
-            ]
-        ]
-    },
-    {
-        "id": "faed20cbd389c02e",
-        "type": "json",
-        "z": "43d643e7c6f2c9d5",
-        "name": "",
-        "property": "payload",
-        "action": "",
-        "pretty": false,
-        "x": 850,
-        "y": 860,
-        "wires": [
-            [
-                "e1c4b912a784d091"
-            ]
-        ]
-    },
-    {
-        "id": "38336fc26a120429",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Fallback RoomSettings -> Set Path xweb_data",
-        "func": "\nlet macGroups = flow.get(\"RoomSettings\") || [];\nif (macGroups.length > 0 && !macGroups[0].mac && macGroups[0].room) {\n    macGroups = [{ mac: \"000AF67C01AC\", rooms: macGroups }];\n}\nmsg.roomsData = macGroups;\nmsg.filename = \"/data/xweb_data.json\";\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 920,
-        "y": 800,
-        "wires": [
-            [
-                "b5a2f89104de3c17"
-            ]
-        ]
-    },
-    {
-        "id": "e1c4b912a784d091",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "2. Save Rooms -> Set Path xweb_data",
-        "func": "\nlet macGroups = msg.payload;\nif (!Array.isArray(macGroups)) {\n    macGroups = flow.get(\"RoomSettings\") || [];\n}\nif (macGroups.length > 0 && !macGroups[0].mac && macGroups[0].room) {\n    macGroups = [{ mac: \"000AF67C01AC\", rooms: macGroups }];\n}\nflow.set(\"RoomSettings\", macGroups);\nmsg.roomsData = macGroups;\n\nmsg.filename = \"/data/xweb_data.json\";\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1090,
-        "y": 860,
-        "wires": [
-            [
-                "b5a2f89104de3c17"
-            ]
-        ]
-    },
-    {
-        "id": "b5a2f89104de3c17",
-        "type": "file in",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Read /data/xweb_data.json",
-        "filename": "filename",
-        "filenameType": "msg",
-        "format": "utf8",
-        "chunk": false,
-        "sendError": false,
-        "encoding": "none",
-        "allProps": false,
-        "x": 1380,
-        "y": 860,
-        "wires": [
-            [
-                "f28a9b0c7413de55"
-            ]
-        ]
-    },
-    {
-        "id": "c741e98214dfb026",
-        "type": "catch",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Catch (ถ้ายังไม่มี xweb_data)",
-        "scope": [
-            "b5a2f89104de3c17"
-        ],
-        "uncaught": false,
-        "x": 1280,
-        "y": 800,
-        "wires": [
-            [
-                "d312a754ec891b34"
-            ]
-        ]
-    },
-    {
-        "id": "f28a9b0c7413de55",
-        "type": "json",
-        "z": "43d643e7c6f2c9d5",
-        "name": "",
-        "property": "payload",
-        "action": "",
-        "pretty": false,
-        "x": 1570,
-        "y": 860,
-        "wires": [
-            [
-                "aa9d53211387996b"
-            ]
-        ]
-    },
-    {
-        "id": "d312a754ec891b34",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Fallback xweb_data",
-        "func": "\nmsg.payload = flow.get(\"xweb_data\") || flow.get(\"XwebData\") || {};\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1520,
-        "y": 800,
-        "wires": [
-            [
-                "aa9d53211387996b"
-            ]
-        ]
-    },
-    {
-        "id": "aa9d53211387996b",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Sync & Prep UI Data",
-        "func": "\nconst xwebConfig = flow.get(\"Configuration\") || {};\nconst endpoints = xwebConfig.endpointConfigs || [];\nconst firstConfigMac = endpoints[0]?.mac || Object.keys(msg.payload || {})[0] || \"000AF67C01AC\";\n\nlet xwebData = msg.payload;\nif (!xwebData || typeof xwebData !== \"object\" || Object.keys(xwebData).length === 0) {\n    xwebData = flow.get(\"xweb_data\") || flow.get(\"XwebData\") || {};\n}\n\nlet macGroups = msg.roomsData;\nif (!Array.isArray(macGroups) || macGroups.length === 0) {\n    macGroups = flow.get(\"RoomSettings\") || [];\n}\n\nif (macGroups.length > 0 && !macGroups[0].mac && macGroups[0].room) {\n    macGroups = [{ mac: firstConfigMac, rooms: macGroups }];\n}\n\nif (macGroups.length === 0) {\n    if (endpoints.length > 0) {\n        macGroups = endpoints.map(e => ({ mac: e.mac, rooms: [] }));\n    } else if (Object.keys(xwebData).length > 0) {\n        macGroups = Object.keys(xwebData).map(m => ({ mac: m, rooms: [] }));\n    } else {\n        macGroups = [{ mac: firstConfigMac, rooms: [] }];\n    }\n}\n\n// บันทึกกลับ flow\nflow.set(\"RoomSettings\", macGroups);\n\nmsg.firstConfigMac = firstConfigMac;\nmsg.roomsJson = JSON.stringify(macGroups);\nmsg.xwebDataJson = JSON.stringify(xwebData);\nmsg.xwebMacsJson = JSON.stringify(endpoints.map(e => ({ mac: e.mac, host: e.host, urls: e.urls })));\n\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1760,
-        "y": 860,
-        "wires": [
-            [
-                "d8ad5e5af58c751c"
-            ]
-        ]
-    },
-    {
-        "id": "d8ad5e5af58c751c",
-        "type": "template",
-        "z": "43d643e7c6f2c9d5",
-        "name": "UI Template",
-        "field": "payload",
-        "fieldType": "msg",
-        "format": "html",
-        "syntax": "mustache",
-        "template": "<!DOCTYPE html>\n<html lang=\"th\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Room Settings (Multi-MAC & Coils Configuration)</title>\n  <script src=\"https://cdn.tailwindcss.com\"></script>\n  <style>\n    body { background-color: #f8fafc; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }\n  </style>\n</head>\n<body class=\"p-6\">\n\n  <div class=\"max-w-6xl mx-auto bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden\">\n    \n    <!-- Top Header -->\n    <div class=\"bg-[#0284c7] px-6 py-4 flex items-center justify-between text-white\">\n      <nav class=\"flex items-center gap-2 text-xs\">\n        <a href=\"/room-settings\" class=\"bg-white text-sky-800 font-bold px-3 py-1.5 rounded shadow\">\n          ❄️ Room Settings\n        </a>\n        <a href=\"/xweb-manager\" class=\"text-white hover:bg-sky-600 px-3 py-1.5 rounded transition\">\n          📡 Xweb Config\n        </a>\n      </nav>\n      <div>\n        <h1 class=\"text-xl font-bold tracking-wide\">Room Settings & Coils</h1>\n      </div>\n      <button onclick=\"saveAllData()\" class=\"inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-semibold px-4 py-2 rounded-lg shadow transition\">\n        <span>💾</span>\n        <span>Save Configuration</span>\n      </button>\n    </div>\n    <div class=\"p-6 space-y-6\">\n      <div class=\"space-y-3\">\n        <div class=\"flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2\">\n          <div class=\"flex items-center gap-2\">\n            <span class=\"text-lg\">📡</span>\n            <h2 class=\"text-sm font-bold text-slate-800 uppercase tracking-wide\">รายการห้องภายใต้แต่ละ MAC Address</h2>\n            <span class=\"text-xs text-slate-400 font-normal\">(ยุบทั้งหมดเป็นค่าเริ่มต้น • คลิกแถบหัวข้อเพื่อ ยุบ / ขยาย รายการ)</span>\n          </div>\n          <div class=\"flex items-center gap-2\">\n            <button onclick=\"expandAllMacs(true)\" class=\"text-xs bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-300 font-semibold px-2.5 py-1 rounded transition\">\n              🔽 ขยายทั้งหมด\n            </button>\n            <button onclick=\"expandAllMacs(false)\" class=\"text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold px-2.5 py-1 rounded transition\">\n              ▶️ ยุบทั้งหมด\n            </button>\n            <span id=\"saveStatus\" class=\"text-xs font-semibold text-emerald-600 hidden bg-emerald-50 px-3 py-1 rounded border border-emerald-200\">\n              ✅ บันทึกข้อมูลสำเร็จ!\n            </span>\n          </div>\n        </div>\n        <div id=\"macSectionsContainer\" class=\"space-y-4\"></div>\n      </div>\n      <div class=\"bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4 mt-6\">\n        <div class=\"flex flex-wrap items-center justify-between border-b border-slate-200 pb-3 gap-3\">\n          <div class=\"flex flex-wrap items-center gap-3\">\n            <div>\n              <h3 id=\"formTitle\" class=\"text-sm font-bold text-sky-800 uppercase tracking-wide\">Add / Edit Room</h3>\n              <p class=\"text-xs text-slate-500\">กำหนดชื่อห้อง, ดึง Device จาก Xweb และกำหนด Coils</p>\n            </div>\n            <div class=\"flex items-center gap-2 bg-sky-50 border border-sky-300 rounded-lg px-3 py-1 shadow-sm\">\n              <span class=\"text-xs font-bold text-sky-900\">กำหนดให้ MAC :</span>\n              <select id=\"formMacSelect\" onchange=\"onFormMacSelectChange(this.value)\" class=\"text-xs font-mono font-bold text-sky-950 bg-white border border-sky-300 rounded px-2.5 py-1 focus:ring-1 focus:ring-sky-500 focus:outline-none\">\n              </select>\n            </div>\n          </div>\n          <button onclick=\"createNewRoom()\" class=\"text-xs text-slate-500 hover:text-sky-700 underline\">\n            + เคลียร์ฟอร์ม\n          </button>\n        </div>\n        <div class=\"bg-white border border-sky-200 rounded-lg p-3\">\n          <div class=\"flex flex-wrap items-center gap-3\">\n            <label class=\"text-xs font-bold text-sky-900 whitespace-nowrap\">⚡ ดึงค่าอัตโนมัติจาก Xweb Device :</label>\n            <select id=\"selectDevice\" onchange=\"onSelectDevice(this.value)\" class=\"flex-1 min-w-[280px] border border-sky-300 rounded px-3 py-1.5 text-xs bg-sky-50/50 font-medium text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none\">\n              <option value=\"\">-- เลือก Device จาก Xweb (จะเติม FullName ให้อัตโนมัติ) --</option>\n            </select>\n          </div>\n        </div>\n        <div class=\"grid grid-cols-1 md:grid-cols-3 gap-4\">\n          <div>\n            <label class=\"block text-xs font-semibold text-slate-600 mb-1\">Room Name :</label>\n            <input type=\"text\" id=\"inputRoom\" placeholder=\"เช่น room1, room2\" class=\"w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs font-semibold focus:ring-1 focus:ring-sky-500 focus:outline-none bg-white\">\n          </div>\n          <div>\n            <label class=\"block text-xs font-semibold text-slate-600 mb-1\">FullName :</label>\n            <input type=\"text\" id=\"inputFullName\" placeholder=\"เช่น iPro-Step-AirDefault-Control\" class=\"w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-sky-500 focus:outline-none bg-white\" disabled>\n          </div>\n          <div>\n            <label class=\"block text-xs font-semibold text-slate-600 mb-1\">Group :</label>\n            <input type=\"text\" id=\"inputGroup\" placeholder=\"เช่น Zone A, แอร์, ตู้โชว์\" class=\"w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-sky-500 focus:outline-none bg-white\">\n          </div>\n        </div>\n        <div class=\"pt-2\">\n          <div class=\"flex items-center justify-between mb-2\">\n            <div>\n              <span class=\"text-xs font-bold text-slate-700 uppercase\">COILS ในห้องนี้</span>\n              <span class=\"text-[11px] text-slate-400 ml-2\">เลือก Xweb Url (Selected), เลือก DEVICE (Selected) และเลือก POINT (Selected)</span>\n            </div>\n          </div>\n          <div class=\"overflow-x-auto border border-slate-200 rounded-lg bg-white\">\n            <table class=\"w-full text-left text-sm text-slate-700\">\n              <thead class=\"bg-slate-100 text-xs uppercase text-slate-600 border-b border-slate-200\">\n                <tr>\n                  <th class=\"py-2.5 px-3 text-center w-12\">ลบ</th>\n                  <th class=\"py-2.5 px-3 text-center w-12\">#</th>\n                  <th class=\"py-2.5 px-3 min-w-[260px]\">Xweb Url</th>\n                  <th class=\"py-2.5 px-3 min-w-[220px]\">DEVICE</th>\n                  <th class=\"py-2.5 px-3 min-w-[240px]\">POINT</th>\n                </tr>\n              </thead>\n              <tbody id=\"coilsTableBody\" class=\"divide-y divide-slate-200\"></tbody>\n            </table>\n          </div>\n          <div class=\"mt-3\">\n            <button onclick=\"addCoilRow()\" class=\"inline-flex items-center gap-1.5 text-sky-600 hover:text-sky-800 font-semibold text-xs px-3 py-1.5 rounded-lg hover:bg-sky-100 transition border border-dashed border-sky-300 bg-white\">\n              <span>➕</span>\n              <span>เพิ่ม Coil</span>\n            </button>\n          </div>\n        </div>\n\n        <div class=\"flex items-center gap-2 pt-3 border-t border-slate-200\">\n          <button onclick=\"applyRoomChanges()\" class=\"bg-[#0284c7] hover:bg-sky-600 text-white font-semibold text-xs px-4 py-2 rounded-lg shadow transition\">\n            ADD / EDIT ROOM\n          </button>\n          <button onclick=\"createNewRoom()\" class=\"bg-slate-400 hover:bg-slate-500 text-white font-semibold text-xs px-4 py-2 rounded-lg transition\">\n            BACK / CLEAR\n          </button>\n        </div>\n      </div>\n    </div>\n  </div>\n\n  <script>\n    let macGroups = [];\n    try {\n      macGroups = {{{roomsJson}}} || [];\n    } catch(e) { macGroups = []; }\n\n    let xwebData = {};\n    try {\n      xwebData = {{{xwebDataJson}}} || {};\n    } catch(e) { xwebData = {}; }\n\n    let xwebMacs = [];\n    try {\n      xwebMacs = {{{xwebMacsJson}}} || [];\n    } catch(e) { xwebMacs = []; }\n\n    function getAllAvailableMacs() {\n      const macSet = new Set();\n      xwebMacs.forEach(x => { if (x.mac) macSet.add(x.mac); });\n      Object.keys(xwebData).forEach(m => { if (m) macSet.add(m); });\n      macGroups.forEach(g => { if (g.mac) macSet.add(g.mac); });\n      if (macSet.size === 0) macSet.add(\"000AF67C01AC\");\n      return Array.from(macSet);\n    }\n\n    const allMacList = getAllAvailableMacs();\n    let currentMac = allMacList[0] || \"000AF67C01AC\";\n    let editingRoomIndex = -1;\n    let currentCoils = [];\n    let currentRoomDeviceId = \"\";\n    \n    // สถานะการยุบ/ขยาย: เริ่มต้นให้ยุบทั้งหมด (true)\n    let collapsedState = {}; \n\n    function isMacCollapsed(mac) {\n      return collapsedState[mac] !== undefined ? collapsedState[mac] : true;\n    }\n\n    function getCurrentMacObj() {\n      return xwebData[currentMac] || null;\n    }\n\n    function getCurrentDevices() {\n      const mObj = getCurrentMacObj();\n      return (mObj && mObj._devices) ? mObj._devices : {};\n    }\n\n    function getRoomsForMac(mac) {\n      let group = macGroups.find(m => m.mac === mac);\n      if (!group) {\n        group = { mac: mac, rooms: [] };\n        macGroups.push(group);\n      }\n      return group.rooms;\n    }\n\n    function updateFormMacDropdown() {\n      const sel = document.getElementById(\"formMacSelect\");\n      if (!sel) return;\n      sel.innerHTML = \"\";\n      const macs = getAllAvailableMacs();\n      macs.forEach(m => {\n        const opt = document.createElement(\"option\");\n        opt.value = m;\n        const site = xwebData[m]?._attr?.site_name;\n        opt.textContent = site ? `${m} (${site})` : m;\n        if (m === currentMac) opt.selected = true;\n        sel.appendChild(opt);\n      });\n    }\n\n    function onFormMacSelectChange(newMac) {\n      currentMac = newMac;\n      currentRoomDeviceId = \"\";\n      populateDeviceDropdown(\"\");\n      renderCoilsTable();\n    }\n\n    function renderAllMacSections() {\n      const container = document.getElementById(\"macSectionsContainer\");\n      if (!container) return;\n      container.innerHTML = \"\";\n      const allMacs = getAllAvailableMacs();\n\n      allMacs.forEach(mac => {\n        const rooms = getRoomsForMac(mac);\n        const isCollapsed = isMacCollapsed(mac);\n        const mObj = xwebData[mac] || {};\n        const siteName = mObj?._attr?.site_name || \"\";\n        const devCount = mObj?._devices ? Object.keys(mObj._devices).length : 0;\n\n        const card = document.createElement(\"div\");\n        card.className = \"bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden\";\n\n        // Header\n        const header = document.createElement(\"div\");\n        header.className = \"bg-slate-50 hover:bg-slate-100/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 cursor-pointer border-b border-slate-200 select-none\";\n        header.onclick = (e) => {\n          if (e.target.closest(\"button\")) return;\n          toggleMacCollapse(mac);\n        };\n\n        header.innerHTML = `\n          <div class=\"flex items-center gap-3\">\n            <span class=\"text-xs font-bold text-slate-500 transition-transform duration-200 inline-block ${isCollapsed ? '' : 'rotate-90'}\">▶</span>\n            <div class=\"flex items-center gap-1.5\">\n              <span class=\"text-xs font-bold text-slate-500 uppercase\">MAC:</span>\n              <span class=\"font-mono font-bold text-sky-950 text-sm\">${mac}</span>\n            </div>\n            ${siteName ? `<span class=\"bg-sky-100 text-sky-800 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-sky-200\">📍 ${siteName}</span>` : ''}\n            ${devCount > 0 ? `<span class=\"bg-slate-200/80 text-slate-700 text-xs px-2 py-0.5 rounded font-medium\">⚡ ${devCount} Devices</span>` : ''}\n          </div>\n\n          <div class=\"flex items-center gap-3\">\n            <span class=\"text-xs font-bold ${rooms.length > 0 ? 'text-sky-700 bg-sky-50 border border-sky-200' : 'text-slate-400 bg-slate-100'} px-2.5 py-1 rounded-md\">\n              ${rooms.length} ห้อง\n            </span>\n            <button onclick=\"startAddRoomForMac('${mac}')\" class=\"inline-flex items-center gap-1 text-xs bg-sky-600 hover:bg-sky-700 text-white font-semibold px-3 py-1.5 rounded-lg shadow-sm transition\">\n              <span>➕</span>\n              <span>เพิ่มห้องใน MAC นี้</span>\n            </button>\n          </div>\n        `;\n        card.appendChild(header);\n\n        // Body (Collapsible)\n        if (!isCollapsed) {\n          const body = document.createElement(\"div\");\n          body.className = \"p-4\";\n\n          if (rooms.length === 0) {\n            body.innerHTML = `\n              <div class=\"text-center py-6 text-slate-400 text-xs border border-dashed border-slate-200 rounded-lg bg-slate-50/50\">\n                ยังไม่มีห้องภายใต้ MAC: <span class=\"font-mono font-bold text-slate-600\">${mac}</span> \n                (กดปุ่ม <b>\"➕ เพิ่มห้องใน MAC นี้\"</b> เพื่อสร้างห้อง)\n              </div>\n            `;\n          } else {\n            const tableWrap = document.createElement(\"div\");\n            tableWrap.className = \"overflow-x-auto border border-slate-200 rounded-lg\";\n\n            let rowsHtml = \"\";\n            rooms.forEach((r, idx) => {\n              rowsHtml += `\n                <tr class=\"hover:bg-slate-50 transition border-b border-slate-200 last:border-0\">\n                  <td class=\"py-2.5 px-3 text-center\">\n                    <button onclick=\"deleteRoomFromMac('${mac}', ${idx})\" class=\"text-slate-400 hover:text-red-500 p-1 rounded transition\" title=\"ลบห้อง\">🗑️</button>\n                  </td>\n                  <td class=\"py-2.5 px-3 font-semibold text-sky-900\">${r.room || ''}</td>\n                  <td class=\"py-2.5 px-3 text-slate-700 text-xs\">${r.fullName || ''}</td>\n                  <td class=\"py-2.5 px-3 text-slate-500 text-xs\">${r.group || ''}</td>\n                  <td class=\"py-2.5 px-3 text-center font-bold text-slate-700\">${(r.coils || []).length}</td>\n                  <td class=\"py-2.5 px-3 text-center\">\n                    <button onclick=\"editRoomForMac('${mac}', ${idx})\" class=\"text-xs bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-300 font-semibold px-2.5 py-1 rounded transition\">แก้ไข</button>\n                  </td>\n                </tr>\n              `;\n            });\n\n            tableWrap.innerHTML = `\n              <table class=\"w-full text-left text-sm text-slate-700\">\n                <thead class=\"bg-slate-100 text-xs uppercase text-slate-600 border-b border-slate-200\">\n                  <tr>\n                    <th class=\"py-2.5 px-3 text-center w-12\">ลบ</th>\n                    <th class=\"py-2.5 px-3 min-w-[120px]\">Room Name</th>\n                    <th class=\"py-2.5 px-3 min-w-[200px]\">FullName</th>\n                    <th class=\"py-2.5 px-3 min-w-[120px]\">Group</th>\n                    <th class=\"py-2.5 px-3 text-center w-24\">จำนวน Coils</th>\n                    <th class=\"py-2.5 px-3 text-center w-24\">จัดการ</th>\n                  </tr>\n                </thead>\n                <tbody class=\"divide-y divide-slate-200\">${rowsHtml}</tbody>\n              </table>\n            `;\n            body.appendChild(tableWrap);\n          }\n          card.appendChild(body);\n        }\n\n        container.appendChild(card);\n      });\n    }\n\n    function toggleMacCollapse(mac) {\n      collapsedState[mac] = !isMacCollapsed(mac);\n      renderAllMacSections();\n    }\n\n    function expandAllMacs(expand) {\n      const allMacs = getAllAvailableMacs();\n      allMacs.forEach(m => {\n        collapsedState[m] = !expand;\n      });\n      renderAllMacSections();\n    }\n\n    function populateDeviceDropdown(selectedDevId) {\n      const sel = document.getElementById(\"selectDevice\");\n      sel.innerHTML = \"<option value=''>-- เลือก Device จาก Xweb (จะเติม FullName ให้อัตโนมัติ) --</option>\";\n      const devs = getCurrentDevices();\n\n      Object.entries(devs).forEach(([devId, dev]) => {\n        const opt = document.createElement(\"option\");\n        opt.value = devId;\n        opt.textContent = `[Adr ${dev.adr}] ${dev.name} (Dev ${dev.deviceId || devId})`;\n        if (devId === String(selectedDevId) || dev.adr === String(selectedDevId)) {\n          opt.selected = true;\n        }\n        sel.appendChild(opt);\n      });\n    }\n\n    function onSelectDevice(devId) {\n      if (!devId) return;\n      const devs = getCurrentDevices();\n      const dev = devs[devId];\n      if (dev) {\n        document.getElementById(\"inputFullName\").value = dev.name || \"\";\n        currentRoomDeviceId = String(dev.deviceId || devId);\n\n        if (currentCoils.length > 0 && !currentCoils[0].dev_id && !currentCoils[0].device) {\n          currentCoils[0].dev_id = currentRoomDeviceId;\n          currentCoils[0].device = currentRoomDeviceId;\n        }\n        renderCoilsTable();\n      }\n    }\n\n    function getAvailableXwebUrls() {\n      const urls = [];\n      const seen = new Set();\n\n      xwebMacs.forEach(e => {\n        if (e.host && !seen.has(e.host)) {\n          seen.add(e.host);\n          urls.push({ url: e.host, label: `${e.host} (${e.mac || 'Xweb'})` });\n        }\n      });\n\n      if (urls.length === 0) {\n        // urls.push({ url: \"https://172.17.6.109:8081/\", label: \"https://172.17.6.109:8081/\" });\n      }\n      return urls;\n    }\n\n    function syncCoilInputsFromDOM() {\n      currentCoils.forEach((c, i) => {\n        const urlInput = document.getElementById(`coil_url_${i}`);\n        if (urlInput) c.xweb_url = urlInput.value.trim();\n\n        const devInput = document.getElementById(`coil_dev_${i}`);\n        if (devInput) {\n          c.dev_id = devInput.value.trim();\n          c.device = devInput.value.trim();\n        }\n\n        const ptInput = document.getElementById(`coil_pt_${i}`);\n        if (ptInput) {\n          c.point_id = ptInput.value.trim();\n          c.point = ptInput.value.trim();\n        }\n      });\n    }\n\n    function renderCoilsTable() {\n      const tbody = document.getElementById(\"coilsTableBody\");\n      tbody.innerHTML = \"\";\n      const xwebUrls = getAvailableXwebUrls();\n      const devs = getCurrentDevices();\n\n      const activeEndpoint = xwebMacs.find(e => e.mac === currentMac);\n      const defaultHostUrl = (activeEndpoint && activeEndpoint.host) ? activeEndpoint.host : (xwebUrls[0] ? xwebUrls[0].url : \"\");\n\n      currentCoils.forEach((c, i) => {\n        const tr = document.createElement(\"tr\");\n        tr.className = \"hover:bg-slate-50 transition\";\n\n        const selectedUrl = c.xweb_url || c.url || defaultHostUrl;\n        const currentDevId = String(c.dev_id !== undefined ? c.dev_id : (c.device !== undefined ? c.device : (currentRoomDeviceId || \"\")));\n        const currentPtId = String(c.point_id !== undefined ? c.point_id : (c.point !== undefined ? c.point : \"\"));\n\n        // 1. Build Xweb Url Options\n        let urlOptionsHtml = \"\";\n        let urlMatched = false;\n        xwebUrls.forEach(u => {\n          const isSel = (selectedUrl === u.url);\n          if (isSel) urlMatched = true;\n          const selAttr = isSel ? \"selected\" : \"\";\n          urlOptionsHtml += `<option value='${u.url}' ${selAttr}>${u.label}</option>`;\n        });\n        if (selectedUrl && !urlMatched) {\n          urlOptionsHtml += `<option value='${selectedUrl}' selected>${selectedUrl} (กำหนดเอง)</option>`;\n        }\n\n        // 2. Build DEVICE Options (Selected)\n        let devOptionsHtml = \"<option value=''>-- เลือก Device --</option>\";\n        let devMatched = false;\n        Object.entries(devs).forEach(([dId, dev]) => {\n          const devVal = String(dev.deviceId || dId);\n          const isSel = (currentDevId === devVal || currentDevId === String(dev.adr));\n          if (isSel) devMatched = true;\n          const selAttr = isSel ? \"selected\" : \"\";\n          devOptionsHtml += `<option value='${devVal}' ${selAttr}>[${devVal}] ${dev.name} (Adr ${dev.adr})</option>`;\n        });\n        if (currentDevId && !devMatched) {\n          devOptionsHtml += `<option value='${currentDevId}' selected>[Dev ${currentDevId}] (กำหนดเอง)</option>`;\n        }\n\n        // 3. Build POINT Options (Selected) ตาม Device ที่เลือก\n        let ptOptionsHtml = \"<option value=''>-- เลือก Point --</option>\";\n        let ptMatched = false;\n\n        let activeDevObj = devs[currentDevId] || Object.values(devs).find(d => String(d.deviceId || d.adr) === currentDevId);\n        if (!activeDevObj && Object.keys(devs).length > 0) {\n          activeDevObj = Object.values(devs)[0];\n        }\n\n        if (activeDevObj && Array.isArray(activeDevObj.analogInput)) {\n          activeDevObj.analogInput.forEach(p => {\n            const pVal = String(p.point_id);\n            const isSel = (currentPtId === pVal);\n            if (isSel) ptMatched = true;\n            const selAttr = isSel ? \"selected\" : \"\";\n            ptOptionsHtml += `<option value='${pVal}' ${selAttr}>[Point ${pVal}] ${p.name} ${p.unit ? '(' + p.unit + ')' : ''}</option>`;\n          });\n        }\n        if (currentPtId && !ptMatched) {\n          ptOptionsHtml += `<option value='${currentPtId}' selected>[Point ${currentPtId}] (กำหนดเอง)</option>`;\n        }\n\n        tr.innerHTML = `\n          <td class=\"py-2 px-3 text-center\">\n            <button onclick=\"syncCoilInputsFromDOM(); currentCoils.splice(${i}, 1); renderCoilsTable();\" class=\"text-slate-400 hover:text-red-500 p-1 rounded transition\" title=\"ลบ Coil\">🗑️</button>\n          </td>\n          <td class=\"py-2 px-3 text-center font-semibold text-slate-500 text-xs\">${i + 1}</td>\n          <td class=\"py-2 px-3\">\n            <select id=\"coil_url_${i}\" onchange=\"currentCoils[${i}].xweb_url = this.value\" class=\"w-full border border-sky-300 rounded px-2 py-1 text-xs bg-white font-medium text-slate-800 focus:ring-1 focus:ring-sky-500 focus:outline-none\">\n              ${urlOptionsHtml}\n            </select>\n          </td>\n          <td class=\"py-2 px-3\">\n            <select id=\"coil_dev_${i}\" onchange=\"onCoilDeviceChange(${i}, this.value)\" class=\"w-full border border-sky-300 rounded px-2 py-1 text-xs bg-white font-medium text-slate-800 focus:ring-1 focus:ring-sky-500 focus:outline-none\">\n              ${devOptionsHtml}\n            </select>\n          </td>\n          <td class=\"py-2 px-3\">\n            <select id=\"coil_pt_${i}\" onchange=\"onCoilPointChange(${i}, this)\" class=\"w-full border border-sky-300 rounded px-2 py-1 text-xs bg-white font-medium text-slate-800 focus:ring-1 focus:ring-sky-500 focus:outline-none\">\n              ${ptOptionsHtml}\n            </select>\n          </td>\n        `;\n        tbody.appendChild(tr);\n      });\n    }\n\n    function onCoilDeviceChange(idx, newDevId) {\n      syncCoilInputsFromDOM();\n      currentCoils[idx].dev_id = newDevId;\n      currentCoils[idx].device = newDevId;\n      const devs = getCurrentDevices();\n      const devObj = devs[newDevId] || Object.values(devs).find(d => String(d.deviceId || d.adr) === newDevId);\n      if (devObj && Array.isArray(devObj.analogInput) && devObj.analogInput.length > 0) {\n        currentCoils[idx].point_id = String(devObj.analogInput[0].point_id);\n        currentCoils[idx].point = currentCoils[idx].point_id;\n      }\n      renderCoilsTable();\n    }\n\n    function onCoilPointChange(idx, selectElem) {\n      const newPtId = selectElem.value;\n      currentCoils[idx].point_id = newPtId;\n      currentCoils[idx].point = newPtId;\n    }\n\n    function addCoilRow() {\n      syncCoilInputsFromDOM();\n      const nextNo = currentCoils.length + 1;\n      const xwebUrls = getAvailableXwebUrls();\n      const activeEndpoint = xwebMacs.find(e => e.mac === currentMac);\n      const defaultUrl = (activeEndpoint && activeEndpoint.host) ? activeEndpoint.host : (xwebUrls[0]?.url || \"\");\n\n      const devs = getCurrentDevices();\n      const firstDevId = currentRoomDeviceId || Object.keys(devs)[0] || \"1\";\n      const devObj = devs[firstDevId] || Object.values(devs)[0];\n      let firstPointId = \"1\";\n      if (devObj && Array.isArray(devObj.analogInput) && devObj.analogInput.length >= nextNo) {\n        firstPointId = String(devObj.analogInput[nextNo - 1].point_id);\n      } else if (devObj && Array.isArray(devObj.analogInput) && devObj.analogInput.length > 0) {\n        firstPointId = String(devObj.analogInput[0].point_id);\n      }\n\n      currentCoils.push({\n        coil_no: nextNo,\n        xweb_url: defaultUrl,\n        dev_id: firstDevId,\n        device: firstDevId,\n        point_id: firstPointId,\n        point: firstPointId\n      });\n      renderCoilsTable();\n    }\n\n    function startAddRoomForMac(mac) {\n      currentMac = mac;\n      collapsedState[mac] = false;\n      renderAllMacSections();\n\n      editingRoomIndex = -1;\n      updateFormMacDropdown();\n      document.getElementById(\"formTitle\").innerText = `Add Room to MAC: ${mac}`;\n      document.getElementById(\"inputRoom\").value = \"\";\n      document.getElementById(\"inputFullName\").value = \"\";\n      document.getElementById(\"inputGroup\").value = \"Zone A\";\n      currentRoomDeviceId = \"\";\n      populateDeviceDropdown(\"\");\n\n      const xwebUrls = getAvailableXwebUrls();\n      const activeEndpoint = xwebMacs.find(e => e.mac === currentMac);\n      const defaultUrl = (activeEndpoint && activeEndpoint.host) ? activeEndpoint.host : (xwebUrls[0]?.url || \"\");\n\n      const devs = getCurrentDevices();\n      const firstDevId = Object.keys(devs)[0] || \"1\";\n      const devObj = devs[firstDevId];\n      const firstPtId = (devObj && Array.isArray(devObj.analogInput) && devObj.analogInput[0]) ? String(devObj.analogInput[0].point_id) : \"1\";\n\n      currentCoils = [{\n        coil_no: 1,\n        xweb_url: defaultUrl,\n        dev_id: firstDevId,\n        device: firstDevId,\n        point_id: firstPtId,\n        point: firstPtId\n      }];\n      renderCoilsTable();\n\n      document.getElementById(\"formTitle\").scrollIntoView({ behavior: 'smooth', block: 'center' });\n    }\n\n    function editRoomForMac(mac, idx) {\n      currentMac = mac;\n      collapsedState[mac] = false;\n      renderAllMacSections();\n\n      editingRoomIndex = idx;\n      updateFormMacDropdown();\n      const rooms = getRoomsForMac(mac);\n      const r = rooms[idx];\n      document.getElementById(\"formTitle\").innerText = `Edit Room (${r.room}) on MAC: ${mac}`;\n      document.getElementById(\"inputRoom\").value = r.room || \"\";\n      document.getElementById(\"inputFullName\").value = r.fullName || \"\";\n      document.getElementById(\"inputGroup\").value = r.group || \"\";\n\n      const devs = getCurrentDevices();\n      let matchedDevId = \"\";\n      Object.entries(devs).forEach(([dId, d]) => {\n        if ((r.adr && String(d.adr) === String(r.adr)) || d.name === r.fullName) {\n          matchedDevId = dId;\n        }\n      });\n      currentRoomDeviceId = matchedDevId;\n      populateDeviceDropdown(matchedDevId);\n\n      const rawCoils = r.coils || [];\n      const xwebUrls = getAvailableXwebUrls();\n      const activeEndpoint = xwebMacs.find(e => e.mac === currentMac);\n      const defaultUrl = (activeEndpoint && activeEndpoint.host) ? activeEndpoint.host : (xwebUrls[0]?.url || \"\");\n\n      currentCoils = rawCoils.map((c, i) => ({\n        coil_no: c.coil_no || (i + 1),\n        xweb_url: c.xweb_url || c.url || defaultUrl,\n        dev_id: String(c.dev_id !== undefined ? c.dev_id : (c.device !== undefined ? c.device : \"1\")),\n        device: String(c.device !== undefined ? c.device : (c.dev_id !== undefined ? c.dev_id : \"1\")),\n        point_id: String(c.point_id !== undefined ? c.point_id : (c.point !== undefined ? c.point : \"1\")),\n        point: String(c.point !== undefined ? c.point : (c.point_id !== undefined ? c.point_id : \"1\"))\n      }));\n\n      if (currentCoils.length === 0) {\n        currentCoils = [{\n          coil_no: 1,\n          xweb_url: defaultUrl,\n          dev_id: matchedDevId || \"1\",\n          device: matchedDevId || \"1\",\n          point_id: \"1\",\n          point: \"1\"\n        }];\n      }\n\n      renderCoilsTable();\n      document.getElementById(\"formTitle\").scrollIntoView({ behavior: 'smooth', block: 'center' });\n    }\n\n    function createNewRoom() {\n      editingRoomIndex = -1;\n      updateFormMacDropdown();\n      document.getElementById(\"formTitle\").innerText = `Add Room to MAC:`;\n      document.getElementById(\"inputRoom\").value = \"\";\n      document.getElementById(\"inputFullName\").value = \"\";\n      document.getElementById(\"inputGroup\").value = \"Zone A\";\n      currentRoomDeviceId = \"\";\n      populateDeviceDropdown(\"\");\n\n      const xwebUrls = getAvailableXwebUrls();\n      const activeEndpoint = xwebMacs.find(e => e.mac === currentMac);\n      const defaultUrl = (activeEndpoint && activeEndpoint.host) ? activeEndpoint.host : (xwebUrls[0]?.url || \"\");\n\n      const devs = getCurrentDevices();\n      const firstDevId = Object.keys(devs)[0] || \"1\";\n\n      currentCoils = [{\n        coil_no: 1,\n        xweb_url: defaultUrl,\n        dev_id: firstDevId,\n        device: firstDevId,\n        point_id: \"1\",\n        point: \"1\"\n      }];\n      renderCoilsTable();\n    }\n\n    function applyRoomChanges() {\n      syncCoilInputsFromDOM();\n      const roomName = document.getElementById(\"inputRoom\")?.value.trim();\n      if (!roomName) return alert(\"กรุณาระบุ Room Name\");\n\n      const roomData = {\n        room: roomName,\n        fullName: document.getElementById(\"inputFullName\").value.trim(),\n        group: document.getElementById(\"inputGroup\").value.trim(),\n        coils: currentCoils\n      };\n\n      const rooms = getRoomsForMac(currentMac);\n      if (editingRoomIndex >= 0) {\n        rooms[editingRoomIndex] = roomData;\n      } else {\n        rooms.push(roomData);\n      }\n      collapsedState[currentMac] = false;\n      renderAllMacSections();\n      createNewRoom();\n      alert(`บันทึกห้อง \"${roomName}\" ลงใน MAC: ${currentMac} ในตารางเรียบร้อยแล้ว (อย่าลืมกด Save Configuration ด้านบนเพื่อบันทึกไฟล์)`);\n    }\n\n    function deleteRoomFromMac(mac, idx) {\n      const rooms = getRoomsForMac(mac);\n      if (confirm(`คุณต้องการลบ ${rooms[idx].room} ใน MAC ${mac} ใช่หรือไม่?`)) {\n        rooms.splice(idx, 1);\n        renderAllMacSections();\n        if (editingRoomIndex === idx && currentMac === mac) createNewRoom();\n      }\n    }\n\n    function saveAllData() {\n      syncCoilInputsFromDOM();\n      \n      if (editingRoomIndex >= 0) {\n        const currentRoomName = document.getElementById(\"inputRoom\")?.value.trim();\n        if (currentRoomName) {\n          const rooms = getRoomsForMac(currentMac);\n          rooms[editingRoomIndex] = {\n            room: currentRoomName,\n            fullName: document.getElementById(\"inputFullName\").value.trim(),\n            group: document.getElementById(\"inputGroup\").value.trim(),\n            coils: currentCoils\n          };\n          renderAllMacSections();\n        }\n      }\n\n      // console.log(\"กำลังส่งข้อมูล Multi-MAC ไปยัง /api/save-rooms :\", macGroups);\n\n      fetch('/api/save-rooms', {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify(macGroups)\n      })\n      .then(async res => {\n        if (!res.ok) {\n          const errText = await res.text();\n          throw new Error(errText || (\"HTTP \" + res.status));\n        }\n        return res.json();\n      })\n      .then(data => {\n        // console.log(\"Response:\", data);\n        const status = document.getElementById(\"saveStatus\");\n        if (status) {\n          status.classList.remove(\"hidden\");\n          setTimeout(() => status.classList.add(\"hidden\"), 3000);\n        }\n        alert(\"✅ บันทึกข้อมูลการตั้งค่าทุก MAC เรียบร้อยแล้ว!\");\n      })\n      .catch(err => {\n        console.error(\"Save error:\", err);\n        alert(\"❌ เกิดข้อผิดพลาดในการบันทึก: \" + err.message);\n      });\n    }\n\n    // Initialize UI\n    updateFormMacDropdown();\n    renderAllMacSections();\n    createNewRoom();\n  </script>\n</body>\n</html>",
-        "output": "str",
-        "x": 1950,
-        "y": 860,
-        "wires": [
-            [
-                "520445d4c20fe44a"
-            ]
-        ]
-    },
-    {
-        "id": "520445d4c20fe44a",
-        "type": "http response",
-        "z": "43d643e7c6f2c9d5",
-        "name": "",
-        "statusCode": "200",
-        "headers": {
-            "Content-Type": "text/html"
-        },
-        "x": 2100,
-        "y": 860,
-        "wires": []
-    },
-    {
         "id": "c29b7b56ce2f46fd",
         "type": "change",
         "z": "43d643e7c6f2c9d5",
@@ -980,7 +714,7 @@
         "type": "function",
         "z": "43d643e7c6f2c9d5",
         "name": "Mapping Data",
-        "func": "\nconst xwebData = msg.payload || {};\nconst roomSettings = msg.room_settings || [];\n\nfunction normalizeId(value) {\n    if (value === undefined || value === null) {\n        return \"\";\n    }\n    return String(value).trim();\n}\nfunction isObject(value) {\n    return value !== null && typeof value === \"object\" && !Array.isArray(value);\n}\nconst summary = {\n    totalMacs: 0,\n    totalRooms: 0,\n    totalCoils: 0,\n    available: 0,\n    macMissing: 0,\n    deviceMissing: 0,\n    pointMissing: 0\n};\nconst result = [];\nfor (const macSetting of roomSettings) {\n    const mac = normalizeId(macSetting.mac);\n    if (!mac) continue;\n    summary.totalMacs++;\n    const xwebMac = xwebData[mac];\n    const devices = isObject(xwebMac?._devices) ? xwebMac._devices : {};\n    if (!xwebMac) {\n        summary.macMissing++;\n    }\n    const site = {\n        site_name: xwebMac?._attr?.site_name || \"\",\n        status_acq: xwebMac?._attr?.status_acq ?? null,\n        mac: mac,\n        room: {}\n    };\n    const pointCache = {};\n    function getPointIndex(deviceId) {\n        if (pointCache[deviceId]) {\n            return pointCache[deviceId];\n        }\n        const device = devices[deviceId];\n        if (!device || !Array.isArray(device.analogInput)) {\n            return null;\n        }\n        const index = {};\n        for (const point of device.analogInput) {\n            const pointId = normalizeId(point.point_id);\n            if (pointId) {\n                index[pointId] = point;\n            }\n        }\n        pointCache[deviceId] = index;\n        return index;\n    }\n    for (const roomSetting of (macSetting.rooms || [])) {\n        summary.totalRooms++;\n        const deviceGroups = {};\n        for (const coil of (roomSetting.coils || [])) {\n            const deviceId = normalizeId(coil.dev_id);\n            const pointId = normalizeId(coil.point_id);\n            summary.totalCoils++;\n            if (!deviceId) continue;\n            if (!deviceGroups[deviceId]) {\n                deviceGroups[deviceId] = [];\n            }\n            const device = devices[deviceId];\n            if (!device) {\n                summary.deviceMissing++;\n                deviceGroups[deviceId].push({\n                    coil_no: coil.coil_no,\n                    deviceId: deviceId,\n                    runtimeStatus: \"device_missing\"\n                });\n                continue;\n            }\n            const pointIndex = getPointIndex(deviceId);\n            const point = pointIndex ? pointIndex[pointId] : null;\n            if (!point) {\n                summary.pointMissing++;\n                deviceGroups[deviceId].push({\n                    coil_no: coil.coil_no,\n                    deviceId: deviceId,\n                    deviceName: device.name || \"\",\n                    deviceAdr: device.adr || \"\",\n                    model: device.model || \"\",\n                    pointId: pointId,\n                    name: \"\",\n                    value: null,\n                    unit: \"\",\n                    runtimeStatus: \"point_missing\"\n                });\n                continue;\n            }\n            summary.available++;\n\n            deviceGroups[deviceId].push({\n                coil_no: coil.coil_no,\n                deviceId: deviceId,\n                deviceName: device.name || \"\",\n                deviceAdr: device.adr || \"\",\n                model: device.model || \"\",\n                pointId: normalizeId(point.point_id),\n                name: point.name || \"\",\n                value: point.value,\n                unit: point.unit || \"\"\n            });\n        }\n        for (const [deviceId, coils] of Object.entries(deviceGroups)) {\n            if (!site.room[deviceId]) {\n                site.room[deviceId] = {\n                    room: roomSetting.room || \"\",\n                    fullName: roomSetting.fullName || \"\",\n                    group: roomSetting.group || \"\",\n                    coils: []\n                };\n            }\n            site.room[deviceId].coils.push(...coils);\n        }\n    }\n    result.push(site);\n}\n\nmsg.payload = result;\nmsg.mergeSummary = summary;\n\nreturn msg;",
+        "func": "\nconst xwebData = msg.payload || {};\nconst roomSettings = msg.room_settings || [];\n\nfunction normalizeId(value) {\n    if (value === undefined || value === null) {\n        return \"\";\n    }\n    return String(value).trim();\n}\nfunction isObject(value) {\n    return value !== null && typeof value === \"object\" && !Array.isArray(value);\n}\nconst summary = {\n    totalMacs: 0,\n    totalRooms: 0,\n    totalCoils: 0,\n    available: 0,\n    macMissing: 0,\n    deviceMissing: 0,\n    pointMissing: 0\n};\nconst result = [];\nfor (const macSetting of roomSettings) {\n    const mac = normalizeId(macSetting.mac);\n    if (!mac) continue;\n    summary.totalMacs++;\n    const xwebMac = xwebData[mac];\n    const devices = isObject(xwebMac?._devices) ? xwebMac._devices : {};\n    if (!xwebMac) {\n        summary.macMissing++;\n    }\n    const site = {\n        site_name: xwebMac?._attr?.site_name || \"\",\n        status_acq: xwebMac?._attr?.status_acq ?? null,\n        mac: mac,\n        room: {}\n    };\n    const pointCache = {};\n    function getPointIndex(deviceId) {\n        if (pointCache[deviceId]) {\n            return pointCache[deviceId];\n        }\n        const device = devices[deviceId];\n        if (!device || !Array.isArray(device.analogInput)) {\n            return null;\n        }\n        const index = {};\n        for (const point of device.analogInput) {\n            const pointId = normalizeId(point.point_id);\n            if (pointId) {\n                index[pointId] = point;\n            }\n        }\n        pointCache[deviceId] = index;\n        return index;\n    }\n    for (const roomSetting of (macSetting.rooms || [])) {\n        summary.totalRooms++;\n        const deviceGroups = {};\n        for (const coil of (roomSetting.coils || [])) {\n            const deviceId = normalizeId(coil.dev_id);\n            const pointId = normalizeId(coil.point_id);\n            summary.totalCoils++;\n            if (!deviceId) continue;\n            if (!deviceGroups[deviceId]) {\n                deviceGroups[deviceId] = [];\n            }\n            const device = devices[deviceId];\n            if (!device) {\n                summary.deviceMissing++;\n                deviceGroups[deviceId].push({\n                    coil_no: coil.coil_no,\n                    deviceId: deviceId,\n                    runtimeStatus: \"device_missing\"\n                });\n                continue;\n            }\n            const pointIndex = getPointIndex(deviceId);\n            const point = pointIndex ? pointIndex[pointId] : null;\n            if (!point) {\n                summary.pointMissing++;\n                deviceGroups[deviceId].push({\n                    coil_no: coil.coil_no,\n                    deviceId: deviceId,\n                    deviceName: device.name || \"\",\n                    deviceAdr: device.adr || \"\",\n                    model: device.model || \"\",\n                    pointId: pointId,\n                    name: \"\",\n                    value: null,\n                    unit: \"\",\n                    runtimeStatus: \"point_missing\"\n                });\n                continue;\n            }\n            summary.available++;\n\n            deviceGroups[deviceId].push({\n                coil_no: coil.coil_no,\n                deviceId: deviceId,\n                deviceName: device.name || \"\",\n                deviceAdr: device.adr || \"\",\n                model: device.model || \"\",\n                pointId: normalizeId(point.point_id),\n                name: point.name || \"\",\n                value: point.value,\n                unit: point.unit || \"\"\n            });\n        }\n        for (const [deviceId, coils] of Object.entries(deviceGroups)) {\n            if (!site.room[deviceId]) {\n                site.room[deviceId] = {\n                    room: roomSetting.room || \"\",\n                    fullName: roomSetting.fullName || \"\",\n                    // group: roomSetting.group || \"\",\n                    coils: []\n                };\n            }\n            site.room[deviceId].coils.push(...coils);\n        }\n    }\n    result.push(site);\n}\n\nmsg.payload = result;\nmsg.mergeSummary = summary;\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -1376,7 +1110,8 @@
         "y": 1160,
         "wires": [
             [
-                "3f1d206686bb5dd5"
+                "3f1d206686bb5dd5",
+                "8bce6bc56c28c0d4"
             ]
         ]
     },
@@ -1396,7 +1131,8 @@
         "y": 1320,
         "wires": [
             [
-                "530f231fa4aff117"
+                "530f231fa4aff117",
+                "b3b383a2d0ca303e"
             ]
         ]
     },
@@ -1542,7 +1278,7 @@
         "skipBodyParsing": false,
         "swaggerDoc": "",
         "x": 190,
-        "y": 2160,
+        "y": 2000,
         "wires": [
             [
                 "9429cffe5bacd822"
@@ -1567,7 +1303,7 @@
             }
         ],
         "x": 410,
-        "y": 2160,
+        "y": 2000,
         "wires": [
             [
                 "ad1ec2108a6d7ed6"
@@ -1587,7 +1323,7 @@
         "finalize": "",
         "libs": [],
         "x": 590,
-        "y": 2160,
+        "y": 2000,
         "wires": [
             [
                 "24c44efc92308512"
@@ -1604,7 +1340,7 @@
             "Content-Type": "application/json"
         },
         "x": 750,
-        "y": 2160,
+        "y": 2000,
         "wires": []
     },
     {
@@ -1979,7 +1715,7 @@
         "skipBodyParsing": false,
         "swaggerDoc": "",
         "x": 160,
-        "y": 1940,
+        "y": 1820,
         "wires": [
             [
                 "5a87021f4867633a"
@@ -1997,7 +1733,7 @@
         "skipBodyParsing": false,
         "swaggerDoc": "",
         "x": 160,
-        "y": 2000,
+        "y": 1880,
         "wires": [
             [
                 "5a87021f4867633a"
@@ -2015,7 +1751,7 @@
         "skipBodyParsing": false,
         "swaggerDoc": "",
         "x": 170,
-        "y": 2060,
+        "y": 1940,
         "wires": [
             [
                 "5a87021f4867633a"
@@ -2040,7 +1776,7 @@
             }
         ],
         "x": 380,
-        "y": 2000,
+        "y": 1880,
         "wires": [
             [
                 "46e803ba1dddf588"
@@ -2068,7 +1804,7 @@
             }
         ],
         "x": 600,
-        "y": 1980,
+        "y": 1860,
         "wires": [
             [
                 "0c704a95ddc6f070"
@@ -2091,7 +1827,7 @@
         "handleDocId": false,
         "name": "",
         "x": 810,
-        "y": 1960,
+        "y": 1840,
         "wires": [
             [
                 "ade03464136c59d8"
@@ -2111,7 +1847,7 @@
         "finalize": "",
         "libs": [],
         "x": 980,
-        "y": 1960,
+        "y": 1840,
         "wires": [
             [
                 "09287cdd294ef361"
@@ -2131,7 +1867,7 @@
             "Content-Type": "application/json"
         },
         "x": 1210,
-        "y": 1980,
+        "y": 1860,
         "wires": []
     },
     {
@@ -2464,7 +2200,7 @@
         "skipBodyParsing": false,
         "swaggerDoc": "",
         "x": 160,
-        "y": 1860,
+        "y": 1740,
         "wires": [
             [
                 "99a6badb1597d9a0"
@@ -2489,7 +2225,7 @@
             }
         ],
         "x": 350,
-        "y": 1860,
+        "y": 1740,
         "wires": [
             [
                 "3f30ed5a944a7040"
@@ -2509,7 +2245,7 @@
         "finalize": "",
         "libs": [],
         "x": 530,
-        "y": 1860,
+        "y": 1740,
         "wires": [
             [
                 "427f964d15b62eb0"
@@ -2532,7 +2268,7 @@
         "handleDocId": false,
         "name": "",
         "x": 710,
-        "y": 1820,
+        "y": 1700,
         "wires": [
             [
                 "57bfd0f7d08783eb"
@@ -2552,7 +2288,7 @@
         "finalize": "",
         "libs": [],
         "x": 900,
-        "y": 1820,
+        "y": 1700,
         "wires": [
             [
                 "877bb85c9d8a0492"
@@ -2569,7 +2305,7 @@
             "Content-Type": "application/json"
         },
         "x": 1090,
-        "y": 1860,
+        "y": 1740,
         "wires": []
     },
     {
@@ -2814,167 +2550,6 @@
         "wires": []
     },
     {
-        "id": "32859f252a508210",
-        "type": "http in",
-        "z": "43d643e7c6f2c9d5",
-        "name": "",
-        "url": "/api/data",
-        "method": "post",
-        "upload": false,
-        "skipBodyParsing": false,
-        "swaggerDoc": "",
-        "x": 160,
-        "y": 2320,
-        "wires": [
-            [
-                "40ef1ed8139920ab",
-                "8a71d8f7b669885f"
-            ]
-        ]
-    },
-    {
-        "id": "40ef1ed8139920ab",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "JWT Verify",
-        "func": "const authHeader = msg.req && msg.req.headers ? msg.req.headers.authorization : \"\";\n\nif (typeof authHeader !== \"string\" || !authHeader.startsWith(\"Bearer \")) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Missing or malformed Authorization header\"\n    };\n    return [null, msg];\n}\n\nconst token = authHeader.slice(7).trim().replace(/^\"+|\"+$/g, \"\");\nif (!token) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Missing Bearer token\"\n    };\n    return [null, msg];\n}\n\nconst secretKey = env.get(\"JWT\");\nif (!secretKey) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"JWT secret key is not configured\"\n    };\n    return [null, msg];\n}\n\ntry {\n    const decoded = jwt.verify(token, secretKey);\n    msg.jwt = decoded;\n    return [msg, null];\n} catch (err) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: err.message\n    };\n    return [null, msg];\n}",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [
-            {
-                "var": "jwt",
-                "module": "jsonwebtoken"
-            }
-        ],
-        "x": 350,
-        "y": 2320,
-        "wires": [
-            [
-                "75146c44fe3bc4f3"
-            ],
-            [
-                "8289c2db29ad8dcb"
-            ]
-        ]
-    },
-    {
-        "id": "75146c44fe3bc4f3",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "query",
-        "func": "const rawBody =\n    msg.req && msg.req.body && typeof msg.req.body === \"object\" && Object.keys(msg.req.body).length > 0\n        ? msg.req.body\n        : (msg.payload && typeof msg.payload === \"object\" ? msg.payload : {});\n\nconst query = (rawBody.query && typeof rawBody.query === \"object\")\n    ? rawBody.query\n    : rawBody;\n\nconst jwtData = (msg.jwt && typeof msg.jwt === \"object\") ? msg.jwt : {};\n\nconst now = new Date();\nconst DAY_MS = 24 * 60 * 60 * 1000;\nconst MIN_MS = 60 * 1000;\n\nconst LIMIT_PRESETS_MS = {\n    \"unlimited\": null,\n    \"unlimit\": null,\n    \"all\": null,\n    \"30d\": 30 * DAY_MS,\n    \"30day\": 30 * DAY_MS,\n    \"30days\": 30 * DAY_MS,\n    \"60d\": 60 * DAY_MS,\n    \"60day\": 60 * DAY_MS,\n    \"60days\": 60 * DAY_MS,\n    \"90d\": 90 * DAY_MS,\n    \"90day\": 90 * DAY_MS,\n    \"90days\": 90 * DAY_MS,\n    \"120d\": 120 * DAY_MS,\n    \"120day\": 120 * DAY_MS,\n    \"120days\": 120 * DAY_MS\n};\n\nconst INTERVAL_PRESETS_MS = {\n    \"5min\": 5 * MIN_MS,\n    \"5mins\": 5 * MIN_MS,\n    \"5m\": 5 * MIN_MS,\n    \"10min\": 10 * MIN_MS,\n    \"10mins\": 10 * MIN_MS,\n    \"10m\": 10 * MIN_MS,\n    \"15min\": 15 * MIN_MS,\n    \"15mins\": 15 * MIN_MS,\n    \"15m\": 15 * MIN_MS,\n    \"30min\": 30 * MIN_MS,\n    \"30mins\": 30 * MIN_MS,\n    \"30m\": 30 * MIN_MS,\n    \"1hr\": 60 * MIN_MS,\n    \"1h\": 60 * MIN_MS,\n    \"1hour\": 60 * MIN_MS,\n    \"60min\": 60 * MIN_MS,\n    \"60m\": 60 * MIN_MS,\n    \"2hr\": 120 * MIN_MS,\n    \"2h\": 120 * MIN_MS,\n    \"2hour\": 120 * MIN_MS,\n    \"2hours\": 120 * MIN_MS,\n    \"120min\": 120 * MIN_MS,\n    \"120m\": 120 * MIN_MS\n};\n\nconst PRESETS_MS = {\n    \"24h\": 1 * DAY_MS,\n    \"24hr\": 1 * DAY_MS,\n    \"3d\": 3 * DAY_MS,\n    \"3day\": 3 * DAY_MS,\n    \"3days\": 3 * DAY_MS,\n    \"1w\": 7 * DAY_MS,\n    \"1week\": 7 * DAY_MS,\n    \"2w\": 14 * DAY_MS,\n    \"2week\": 14 * DAY_MS,\n    ...LIMIT_PRESETS_MS\n};\n\nfunction sendError(statusCode, message) {\n    msg.statusCode = statusCode;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message };\n    return [null, msg];\n}\n\nfunction parseDate(val) {\n    if (val === undefined || val === null || val === \"\") {\n        return null;\n    }\n    const str = String(val).trim();\n    const num = Number(str);\n    const d = !Number.isNaN(num) && str !== \"\" ? new Date(num) : new Date(str);\n    return Number.isNaN(d.getTime()) ? null : d;\n}\n\nfunction normKey(val) {\n    return String(val ?? \"\").trim().toLowerCase().replace(/\\s+/g, \"\");\n}\n\nconst rawLimitSource = (jwtData.export_limit !== undefined && jwtData.export_limit !== null && String(jwtData.export_limit).trim() !== \"\")\n    ? jwtData.export_limit\n    : query.limit;\n\nconst limitKey = (rawLimitSource !== undefined && rawLimitSource !== null && String(rawLimitSource).trim() !== \"\")\n    ? normKey(rawLimitSource)\n    : \"unlimited\";\n\nif (!Object.prototype.hasOwnProperty.call(LIMIT_PRESETS_MS, limitKey)) {\n    return sendError(400, `Unsupported export_limit '${rawLimitSource}'. Allowed: Unlimited, 30D, 60D, 90D, 120D.`);\n}\nconst maxLimitMs = LIMIT_PRESETS_MS[limitKey];\n\nconst rawIntervalSource = (jwtData.export_interval !== undefined && jwtData.export_interval !== null && String(jwtData.export_interval).trim() !== \"\")\n    ? jwtData.export_interval\n    : query.interval;\n\nconst intervalKey = normKey(rawIntervalSource);\nlet intervalMs = null;\nif (intervalKey && intervalKey !== \"raw\" && intervalKey !== \"none\") {\n    if (!Object.prototype.hasOwnProperty.call(INTERVAL_PRESETS_MS, intervalKey)) {\n        return sendError(400, `Unsupported export_interval '${rawIntervalSource}'. Allowed: 5min, 10min, 15min, 30min, 1hr, 2hr.`);\n    }\n    intervalMs = INTERVAL_PRESETS_MS[intervalKey];\n}\n\nlet startDate = null;\nlet endDate = now;\n\nconst inputRange = query.key || query.range || query.period || \"\";\nconst rawRange = normKey(inputRange);\n\nif (query.from || query.to || rawRange === \"custom\") {\n    startDate = parseDate(query.from);\n    endDate = query.to ? parseDate(query.to) : now;\n    if (!startDate || !endDate || startDate > endDate) {\n        return sendError(400, \"Invalid custom date range. Provide valid 'from' and 'to' (ISO 8601 or epoch ms), with from <= to.\");\n    }\n} else {\n    const key = rawRange || \"24hr\";\n    if (!Object.prototype.hasOwnProperty.call(PRESETS_MS, key)) {\n        return sendError(400, `Unsupported range '${inputRange}'. Allowed: 24hr, 3days, 1week, 2week, 30D, 60D, 90D, 120D, Unlimited, custom.`);\n    }\n    const durationMs = PRESETS_MS[key];\n    startDate = durationMs === null ? null : new Date(now.getTime() - durationMs);\n}\n\nif (maxLimitMs !== null) {\n    const minAllowedStart = new Date(now.getTime() - maxLimitMs);\n    if (endDate < minAllowedStart) {\n        return sendError(403, `Requested date range exceeds your export_limit (${rawLimitSource}).`);\n    }\n    if (startDate === null || startDate < minAllowedStart) {\n        startDate = minAllowedStart;\n    }\n}\n\nconst timestampFilter = { $lte: endDate };\nif (startDate !== null) {\n    timestampFilter.$gte = startDate;\n}\n\nconst filter = {\n    timestamp: timestampFilter\n};\n\nif (query.mac !== undefined && query.mac !== null && String(query.mac).trim() !== \"\") {\n    filter.mac = String(query.mac).trim().toUpperCase();\n}\n\nmsg.collection = \"tempReal\";\nmsg.queryMeta = {\n    export_limit: limitKey,\n    export_interval: intervalKey || \"raw\",\n    startDate,\n    endDate\n};\n\nif (intervalMs) {\n    msg.operation = \"aggregate\";\n    msg.payload = [\n        [\n            { $match: filter },\n            { $sort: { timestamp: -1 } },\n            {\n                $group: {\n                    _id: {\n                        mac: \"$mac\",\n                        bucket: {\n                            $subtract: [\n                                { $toLong: \"$timestamp\" },\n                                { $mod: [{ $toLong: \"$timestamp\" }, intervalMs] }\n                            ]\n                        }\n                    },\n                    doc: { $first: \"$$ROOT\" }\n                }\n            },\n            { $replaceRoot: { newRoot: \"$doc\" } },\n            { $sort: { timestamp: -1 } }\n        ],\n        { allowDiskUse: true }\n    ];\n} else {\n    msg.operation = \"find\";\n    msg.payload = [\n        filter,\n        {\n            sort: {\n                timestamp: -1\n            }\n        }\n    ];\n}\n\nreturn [msg, null];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 510,
-        "y": 2300,
-        "wires": [
-            [
-                "073d65fb06bcf595"
-            ],
-            [
-                "8289c2db29ad8dcb"
-            ]
-        ]
-    },
-    {
-        "id": "073d65fb06bcf595",
-        "type": "mongodb4",
-        "z": "43d643e7c6f2c9d5",
-        "clientNode": "ad5e37d7d8e84a5a",
-        "mode": "collection",
-        "collection": "",
-        "operation": "",
-        "output": "toArray",
-        "maxTimeMS": "0",
-        "handleDocId": false,
-        "name": "",
-        "x": 670,
-        "y": 2280,
-        "wires": [
-            [
-                "763c5633537e314e"
-            ]
-        ]
-    },
-    {
-        "id": "763c5633537e314e",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "response",
-        "func": "const logs = msg.payload;\nif (!Array.isArray(logs)) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Invalid MongoDB response\",\n        data: []\n    };\n    return [msg, null];\n}\n\nconst roomSettings = Array.isArray(flow.get(\"RoomSettings\")) ? flow.get(\"RoomSettings\") : [];\nconst latestRoomMap = {};\n\nfor (const dev of roomSettings) {\n    const macUpper = String(dev.mac || \"\").trim().toUpperCase();\n    for (const r of (dev.rooms || [])) {\n        for (const c of (r.coils || [])) {\n            const devId = String(c.dev_id ?? c.device ?? \"\").trim();\n            if (!macUpper || !devId) continue;\n            latestRoomMap[`${macUpper}__${devId}`] = {\n                mac: dev.mac,\n                devId,\n                room: r.room || \"\",\n                fullName: r.fullName || \"\",\n                group: r.group || \"\",\n                setpoint_group: r.setpoint_group ?? c.setpoint_group ?? \"\"\n            };\n        }\n    }\n}\n\nconst dirtyUpdates = {};\n\nfor (const log of logs) {\n    const macUpper = String(log.mac || \"\").trim().toUpperCase();\n    if (!macUpper || !log.room || typeof log.room !== \"object\" || Array.isArray(log.room)) {\n        continue;\n    }\n\n    for (const [devId, roomObj] of Object.entries(log.room)) {\n        if (!roomObj || typeof roomObj !== \"object\") continue;\n        const key = `${macUpper}__${String(devId).trim()}`;\n        const latest = latestRoomMap[key];\n        if (!latest) continue;\n\n        const changed =\n            roomObj.room !== latest.room ||\n            roomObj.fullName !== latest.fullName ||\n            roomObj.group !== latest.group ||\n            roomObj.setpoint_group !== latest.setpoint_group;\n\n        if (changed) {\n            roomObj.room = latest.room;\n            roomObj.fullName = latest.fullName;\n            roomObj.group = latest.group;\n            roomObj.setpoint_group = latest.setpoint_group;\n            dirtyUpdates[key] = {\n                mac: log.mac,\n                devId: String(devId).trim(),\n                room: latest.room,\n                fullName: latest.fullName,\n                group: latest.group,\n                setpoint_group: latest.setpoint_group\n            };\n        }\n    }\n}\n\nconst TARGET_COLLECTIONS = [\"tempReal\", \"tempSim\"];\nconst updateMsgs = [];\n\nfor (const u of Object.values(dirtyUpdates)) {\n    for (const col of TARGET_COLLECTIONS) {\n        updateMsgs.push({\n            collection: col,\n            operation: \"updateMany\",\n            payload: [\n                {\n                    mac: u.mac,\n                    [`room.${u.devId}`]: { $exists: true }\n                },\n                {\n                    $set: {\n                        [`room.${u.devId}.room`]: u.room,\n                        [`room.${u.devId}.fullName`]: u.fullName,\n                        [`room.${u.devId}.group`]: u.group,\n                        [`room.${u.devId}.setpoint_group`]: u.setpoint_group\n                    }\n                }\n            ]\n        });\n    }\n}\n\nmsg.statusCode = 200;\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\"\n};\nmsg.payload = {\n    success: true,\n    count: logs.length,\n    data: logs\n};\n\nreturn [msg, updateMsgs.length > 0 ? updateMsgs : null];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 840,
-        "y": 2280,
-        "wires": [
-            [
-                "8289c2db29ad8dcb",
-                "d0c70eb8af8142b6"
-            ],
-            [
-                "cae1eba56534f416"
-            ]
-        ]
-    },
-    {
-        "id": "cae1eba56534f416",
-        "type": "mongodb4",
-        "z": "43d643e7c6f2c9d5",
-        "clientNode": "ad5e37d7d8e84a5a",
-        "mode": "collection",
-        "collection": "",
-        "operation": "",
-        "output": "toArray",
-        "maxTimeMS": "0",
-        "handleDocId": false,
-        "name": "Sync Room Name (tempReal & tempSim)",
-        "x": 1120,
-        "y": 2360,
-        "wires": [
-            []
-        ]
-    },
-    {
-        "id": "8289c2db29ad8dcb",
-        "type": "http response",
-        "z": "43d643e7c6f2c9d5",
-        "name": "",
-        "statusCode": "",
-        "headers": {
-            "Content-Type": "application/json"
-        },
-        "x": 1050,
-        "y": 2320,
-        "wires": []
-    },
-    {
-        "id": "d0c70eb8af8142b6",
-        "type": "debug",
-        "z": "43d643e7c6f2c9d5",
-        "name": "debug 30",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1050,
-        "y": 2240,
-        "wires": []
-    },
-    {
         "id": "8e620b98cce1b247",
         "type": "http in",
         "z": "43d643e7c6f2c9d5",
@@ -3068,7 +2643,7 @@
         "type": "function",
         "z": "43d643e7c6f2c9d5",
         "name": "response",
-        "func": "const logs = msg.payload;\nif (!Array.isArray(logs)) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Invalid MongoDB response\",\n        data: []\n    };\n    return [msg, null];\n}\n\nconst roomSettings = Array.isArray(flow.get(\"RoomSettings\")) ? flow.get(\"RoomSettings\") : [];\nconst latestRoomMap = {};\n\nfor (const dev of roomSettings) {\n    const macUpper = String(dev.mac || \"\").trim().toUpperCase();\n    for (const r of (dev.rooms || [])) {\n        for (const c of (r.coils || [])) {\n            const devId = String(c.dev_id ?? c.device ?? \"\").trim();\n            if (!macUpper || !devId) continue;\n            latestRoomMap[`${macUpper}__${devId}`] = {\n                mac: dev.mac,\n                devId,\n                room: r.room || \"\",\n                fullName: r.fullName || \"\",\n                group: r.group || \"\",\n                setpoint_group: r.setpoint_group ?? c.setpoint_group ?? \"\"\n            };\n        }\n    }\n}\n\nconst dirtyUpdates = {};\n\nfor (const log of logs) {\n    const macUpper = String(log.mac || \"\").trim().toUpperCase();\n    if (!macUpper || !log.room || typeof log.room !== \"object\" || Array.isArray(log.room)) {\n        continue;\n    }\n\n    for (const [devId, roomObj] of Object.entries(log.room)) {\n        if (!roomObj || typeof roomObj !== \"object\") continue;\n        const key = `${macUpper}__${String(devId).trim()}`;\n        const latest = latestRoomMap[key];\n        if (!latest) continue;\n\n        const changed =\n            roomObj.room !== latest.room ||\n            roomObj.fullName !== latest.fullName ||\n            roomObj.group !== latest.group ||\n            roomObj.setpoint_group !== latest.setpoint_group;\n\n        if (changed) {\n            roomObj.room = latest.room;\n            roomObj.fullName = latest.fullName;\n            roomObj.group = latest.group;\n            roomObj.setpoint_group = latest.setpoint_group;\n            dirtyUpdates[key] = {\n                mac: log.mac,\n                devId: String(devId).trim(),\n                room: latest.room,\n                fullName: latest.fullName,\n                group: latest.group,\n                setpoint_group: latest.setpoint_group\n            };\n        }\n    }\n}\n\nconst TARGET_COLLECTIONS = [\"tempReal\", \"tempSim\"];\nconst updateMsgs = [];\n\nfor (const u of Object.values(dirtyUpdates)) {\n    for (const col of TARGET_COLLECTIONS) {\n        updateMsgs.push({\n            collection: col,\n            operation: \"updateMany\",\n            payload: [\n                {\n                    mac: u.mac,\n                    [`room.${u.devId}`]: { $exists: true }\n                },\n                {\n                    $set: {\n                        [`room.${u.devId}.room`]: u.room,\n                        [`room.${u.devId}.fullName`]: u.fullName,\n                        [`room.${u.devId}.group`]: u.group,\n                        [`room.${u.devId}.setpoint_group`]: u.setpoint_group\n                    }\n                }\n            ]\n        });\n    }\n}\n\nmsg.statusCode = 200;\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\"\n};\nmsg.payload = {\n    success: true,\n    count: logs.length,\n    data: logs\n};\n\nreturn [msg, updateMsgs.length > 0 ? updateMsgs : null];",
+        "func": "const logs = msg.payload;\nif (!Array.isArray(logs)) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Invalid MongoDB response\",\n        data: []\n    };\n    return [msg, null];\n}\n\nconst roomSettings = Array.isArray(flow.get(\"RoomSettings\")) ? flow.get(\"RoomSettings\") : [];\nconst candidatesMap = {};\nconst duplicateKeys = new Set();\n\nfor (const dev of roomSettings) {\n    const macUpper = String(dev.mac || \"\").trim().toUpperCase();\n    if (!macUpper) continue;\n\n    for (const r of (dev.rooms || [])) {\n        // รวม coils ภายในห้องเดียวกันตาม devId ก่อน เพื่อไม่ให้นับหลาย coil ในห้องเดียวเป็นตัวซ้ำ\n        const byDevInRoom = {};\n        for (const c of (r.coils || [])) {\n            const devId = String(c.dev_id ?? c.device ?? \"\").trim();\n            if (!devId) continue;\n\n            if (!byDevInRoom[devId]) {\n                byDevInRoom[devId] = {\n                    pointIds: new Set(),\n                    coilCount: 0,\n                    setpointGroup: r.setpoint_group ?? c.setpoint_group ?? \"\"\n                };\n            }\n            const ptId = String(c.point_id ?? c.pointId ?? c.point ?? \"\").trim();\n            if (ptId) byDevInRoom[devId].pointIds.add(ptId);\n            byDevInRoom[devId].coilCount += 1;\n            if (!byDevInRoom[devId].setpointGroup && c.setpoint_group !== undefined) {\n                byDevInRoom[devId].setpointGroup = c.setpoint_group;\n            }\n        }\n\n        for (const [devId, info] of Object.entries(byDevInRoom)) {\n            const key = `${macUpper}__${devId}`;\n            if (!candidatesMap[key]) {\n                candidatesMap[key] = [];\n            } else {\n                duplicateKeys.add(key);\n            }\n            candidatesMap[key].push({\n                mac: dev.mac,\n                devId,\n                room: r.room || \"\",\n                fullName: r.fullName || \"\",\n                group: r.group || \"\",\n                setpoint_group: info.setpointGroup || \"\",\n                pointIds: info.pointIds,\n                coilCount: info.coilCount\n            });\n        }\n    }\n}\n\nif (duplicateKeys.size > 0) {\n    const dupSummary = Array.from(duplicateKeys).map((k) => {\n        const names = candidatesMap[k].map((c) => c.room).join(\", \");\n        return `${k} [${names}]`;\n    });\n    node.warn(`Duplicate mac+devId in RoomSettings: ${dupSummary.join(\" | \")}`);\n    node.status({\n        fill: \"yellow\",\n        shape: \"ring\",\n        text: `Dup devId: ${duplicateKeys.size} (${Array.from(duplicateKeys)[0]})`\n    });\n} else {\n    node.status({ fill: \"green\", shape: \"dot\", text: `OK (${logs.length} logs)` });\n}\n\nfunction pickBestCandidate(candidates, roomObj) {\n    if (!Array.isArray(candidates) || candidates.length === 0) return null;\n    if (candidates.length === 1) return candidates[0];\n\n    const docCoils = Array.isArray(roomObj?.coils) ? roomObj.coils : [];\n    const docPointIds = new Set();\n    for (const c of docCoils) {\n        const pt = String(c?.pointId ?? c?.point_id ?? c?.point ?? \"\").trim();\n        if (pt) docPointIds.add(pt);\n    }\n\n    let best = candidates[0];\n    let bestScore = -Infinity;\n\n    for (let i = 0; i < candidates.length; i++) {\n        const cand = candidates[i];\n        let overlap = 0;\n        for (const pt of docPointIds) {\n            if (cand.pointIds.has(pt)) overlap += 1;\n        }\n\n        const isExactPoints =\n            docPointIds.size > 0 &&\n            overlap === docPointIds.size &&\n            overlap === cand.pointIds.size;\n        const sizeDiff = Math.abs(docCoils.length - cand.coilCount);\n\n        // จัดลำดับคะแนน: ตรง pointIds ทั้งชุด > จำนวน pointId ที่ตรง > จำนวน coils ใกล้เคียงสุด > ตัวแรกที่ประกาศ\n        const score =\n            (isExactPoints ? 1000000 : 0) +\n            overlap * 1000 -\n            sizeDiff * 10 -\n            i * 0.01;\n\n        if (score > bestScore) {\n            bestScore = score;\n            best = cand;\n        }\n    }\n\n    return best;\n}\n\nconst dirtyUpdates = {};\n\nfor (const log of logs) {\n    const macUpper = String(log.mac || \"\").trim().toUpperCase();\n    if (!macUpper || !log.room || typeof log.room !== \"object\" || Array.isArray(log.room)) {\n        continue;\n    }\n\n    for (const [devId, roomObj] of Object.entries(log.room)) {\n        if (!roomObj || typeof roomObj !== \"object\") continue;\n        const cleanDevId = String(devId).trim();\n        const key = `${macUpper}__${cleanDevId}`;\n        const candidates = candidatesMap[key];\n        const latest = pickBestCandidate(candidates, roomObj);\n        if (!latest) continue;\n\n        const changed =\n            roomObj.room !== latest.room ||\n            roomObj.fullName !== latest.fullName ||\n            roomObj.group !== latest.group ||\n            roomObj.setpoint_group !== latest.setpoint_group;\n\n        if (changed) {\n            roomObj.room = latest.room;\n            roomObj.fullName = latest.fullName;\n            roomObj.group = latest.group;\n            roomObj.setpoint_group = latest.setpoint_group;\n\n            const isAmbiguous = candidates.length > 1;\n            const dirtyKey = isAmbiguous ? `${key}__${latest.room}__${latest.coilCount}` : key;\n\n            dirtyUpdates[dirtyKey] = {\n                mac: log.mac,\n                devId: cleanDevId,\n                room: latest.room,\n                fullName: latest.fullName,\n                group: latest.group,\n                setpoint_group: latest.setpoint_group,\n                isAmbiguous,\n                coilCount: latest.coilCount\n            };\n        }\n    }\n}\n\nconst TARGET_COLLECTIONS = [\"tempReal\", \"tempSim\"];\nconst updateMsgs = [];\n\nfor (const u of Object.values(dirtyUpdates)) {\n    const filter = {\n        mac: u.mac,\n        [`room.${u.devId}`]: { $exists: true }\n    };\n    if (u.isAmbiguous && u.coilCount > 0) {\n        filter[`room.${u.devId}.coils`] = { $size: u.coilCount };\n    }\n\n    for (const col of TARGET_COLLECTIONS) {\n        updateMsgs.push({\n            collection: col,\n            operation: \"updateMany\",\n            payload: [\n                filter,\n                {\n                    $set: {\n                        [`room.${u.devId}.room`]: u.room,\n                        [`room.${u.devId}.fullName`]: u.fullName,\n                        [`room.${u.devId}.group`]: u.group,\n                        [`room.${u.devId}.setpoint_group`]: u.setpoint_group\n                    }\n                }\n            ]\n        });\n    }\n}\n\nmsg.statusCode = 200;\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\"\n};\nmsg.payload = {\n    success: true,\n    count: logs.length,\n    data: logs\n};\n\nreturn [msg, updateMsgs.length > 0 ? updateMsgs : null];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -3721,23 +3296,6 @@
         "wires": []
     },
     {
-        "id": "8a71d8f7b669885f",
-        "type": "debug",
-        "z": "43d643e7c6f2c9d5",
-        "name": "debug 35",
-        "active": false,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "true",
-        "targetType": "full",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 360,
-        "y": 2260,
-        "wires": []
-    },
-    {
         "id": "aa91375f56241f36",
         "type": "http in",
         "z": "43d643e7c6f2c9d5",
@@ -3969,8 +3527,8 @@
         "targetType": "full",
         "statusVal": "",
         "statusType": "auto",
-        "x": 1290,
-        "y": 2400,
+        "x": 1280,
+        "y": 2420,
         "wires": []
     },
     {
@@ -4061,15 +3619,13 @@
         "z": "43d643e7c6f2c9d5",
         "name": "Receive SystemLogs",
         "links": [
-            "dd98f016bb3ad57f",
             "98567bbd266aaa3c",
             "85b610df669ccd92",
             "bed0f775f2d3b952",
             "cb4a5b6922798a3a",
             "4b6f7b193b47bc6e",
             "51cfd295e5be0531",
-            "29433365edd052ab",
-            "9eeb50e2f261939c"
+            "29433365edd052ab"
         ],
         "x": 135,
         "y": 4100,
@@ -4429,7 +3985,7 @@
             "1bbf9666f3bc9ca6"
         ],
         "x": 1065,
-        "y": 2020,
+        "y": 1900,
         "wires": []
     },
     {
@@ -5015,6 +4571,673 @@
         "wires": []
     },
     {
+        "id": "a74e3e0c5e7a4f6c",
+        "type": "comment",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Room Settings (Multi-MAC & Xweb Telemetry)",
+        "info": "",
+        "x": 230,
+        "y": 760,
+        "wires": []
+    },
+    {
+        "id": "96433dd2f8d9b994",
+        "type": "http in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "url": "/room-settings",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 140,
+        "y": 840,
+        "wires": [
+            [
+                "acd53284bea6106a"
+            ]
+        ]
+    },
+    {
+        "id": "acd53284bea6106a",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "1. Set Path room_settings",
+        "func": "msg.filename = \"/data/room_settings.json\";\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 370,
+        "y": 840,
+        "wires": [
+            [
+                "bc257e28dd3c404c"
+            ]
+        ]
+    },
+    {
+        "id": "bc257e28dd3c404c",
+        "type": "file in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Read /data/room_settings.json",
+        "filename": "filename",
+        "filenameType": "msg",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 630,
+        "y": 840,
+        "wires": [
+            [
+                "faed20cbd389c02e"
+            ]
+        ]
+    },
+    {
+        "id": "92b12861dab1ce24",
+        "type": "catch",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Catch (ถ้ายังไม่มี room_settings)",
+        "scope": [
+            "bc257e28dd3c404c"
+        ],
+        "uncaught": false,
+        "x": 560,
+        "y": 780,
+        "wires": [
+            [
+                "38336fc26a120429"
+            ]
+        ]
+    },
+    {
+        "id": "faed20cbd389c02e",
+        "type": "json",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 830,
+        "y": 840,
+        "wires": [
+            [
+                "e1c4b912a784d091"
+            ]
+        ]
+    },
+    {
+        "id": "38336fc26a120429",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Fallback RoomSettings -> Set Path xweb_data",
+        "func": "\nlet macGroups = flow.get(\"RoomSettings\") || [];\nif (macGroups.length > 0 && !macGroups[0].mac && macGroups[0].room) {\n    macGroups = [{ mac: \"000AF67C01AC\", rooms: macGroups }];\n}\nmsg.roomsData = macGroups;\nmsg.filename = \"/data/xweb_data.json\";\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 900,
+        "y": 780,
+        "wires": [
+            [
+                "b5a2f89104de3c17"
+            ]
+        ]
+    },
+    {
+        "id": "e1c4b912a784d091",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "2. Save Rooms -> Set Path xweb_data",
+        "func": "\nlet macGroups = msg.payload;\nif (!Array.isArray(macGroups)) {\n    macGroups = flow.get(\"RoomSettings\") || [];\n}\nif (macGroups.length > 0 && !macGroups[0].mac && macGroups[0].room) {\n    macGroups = [{ mac: \"000AF67C01AC\", rooms: macGroups }];\n}\nflow.set(\"RoomSettings\", macGroups);\nmsg.roomsData = macGroups;\n\nmsg.filename = \"/data/xweb_data.json\";\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1070,
+        "y": 840,
+        "wires": [
+            [
+                "b5a2f89104de3c17"
+            ]
+        ]
+    },
+    {
+        "id": "b5a2f89104de3c17",
+        "type": "file in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Read /data/xweb_data.json",
+        "filename": "filename",
+        "filenameType": "msg",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 1360,
+        "y": 840,
+        "wires": [
+            [
+                "f28a9b0c7413de55"
+            ]
+        ]
+    },
+    {
+        "id": "c741e98214dfb026",
+        "type": "catch",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Catch (ถ้ายังไม่มี xweb_data)",
+        "scope": [
+            "b5a2f89104de3c17"
+        ],
+        "uncaught": false,
+        "x": 1260,
+        "y": 780,
+        "wires": [
+            [
+                "d312a754ec891b34"
+            ]
+        ]
+    },
+    {
+        "id": "f28a9b0c7413de55",
+        "type": "json",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 1550,
+        "y": 840,
+        "wires": [
+            [
+                "aa9d53211387996b"
+            ]
+        ]
+    },
+    {
+        "id": "d312a754ec891b34",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Fallback xweb_data",
+        "func": "\nmsg.payload = flow.get(\"xweb_data\") || flow.get(\"XwebData\") || {};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1500,
+        "y": 780,
+        "wires": [
+            [
+                "aa9d53211387996b"
+            ]
+        ]
+    },
+    {
+        "id": "aa9d53211387996b",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Sync & Prep UI Data",
+        "func": "\nconst xwebConfig = flow.get(\"Configuration\") || {};\nconst endpoints = xwebConfig.endpointConfigs || [];\nconst firstConfigMac = endpoints[0]?.mac || Object.keys(msg.payload || {})[0] || \"000AF67C01AC\";\n\nlet xwebData = msg.payload;\nif (!xwebData || typeof xwebData !== \"object\" || Object.keys(xwebData).length === 0) {\n    xwebData = flow.get(\"xweb_data\") || flow.get(\"XwebData\") || {};\n}\n\nlet macGroups = msg.roomsData;\nif (!Array.isArray(macGroups) || macGroups.length === 0) {\n    macGroups = flow.get(\"RoomSettings\") || [];\n}\n\nif (macGroups.length > 0 && !macGroups[0].mac && macGroups[0].room) {\n    macGroups = [{ mac: firstConfigMac, rooms: macGroups }];\n}\n\nif (macGroups.length === 0) {\n    if (endpoints.length > 0) {\n        macGroups = endpoints.map(e => ({ mac: e.mac, rooms: [] }));\n    } else if (Object.keys(xwebData).length > 0) {\n        macGroups = Object.keys(xwebData).map(m => ({ mac: m, rooms: [] }));\n    } else {\n        macGroups = [{ mac: firstConfigMac, rooms: [] }];\n    }\n}\n\n// บันทึกกลับ flow\nflow.set(\"RoomSettings\", macGroups);\n\nmsg.firstConfigMac = firstConfigMac;\nmsg.roomsJson = JSON.stringify(macGroups);\nmsg.xwebDataJson = JSON.stringify(xwebData);\nmsg.xwebMacsJson = JSON.stringify(endpoints.map(e => ({ mac: e.mac, host: e.host, urls: e.urls })));\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1740,
+        "y": 840,
+        "wires": [
+            [
+                "d8ad5e5af58c751c"
+            ]
+        ]
+    },
+    {
+        "id": "d8ad5e5af58c751c",
+        "type": "template",
+        "z": "43d643e7c6f2c9d5",
+        "name": "UI Template",
+        "field": "payload",
+        "fieldType": "msg",
+        "format": "html",
+        "syntax": "mustache",
+        "template": "<!DOCTYPE html>\n<html lang=\"th\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Room Settings (Multi-MAC & Coils Configuration)</title>\n  <script src=\"https://cdn.tailwindcss.com\"></script>\n  <style>\n    body { background-color: #f8fafc; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }\n  </style>\n</head>\n<body class=\"p-6\">\n\n  <div class=\"max-w-6xl mx-auto bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden\">\n    \n    <!-- Top Header -->\n    <div class=\"bg-[#0284c7] px-6 py-4 flex items-center justify-between text-white\">\n      <nav class=\"flex items-center gap-2 text-xs\">\n        <a href=\"/room-settings\" class=\"bg-white text-sky-800 font-bold px-3 py-1.5 rounded shadow\">\n          ❄️ Room Settings\n        </a>\n        <a href=\"/xweb-manager\" class=\"text-white hover:bg-sky-600 px-3 py-1.5 rounded transition\">\n          📡 Xweb Config\n        </a>\n      </nav>\n      <div>\n        <h1 class=\"text-xl font-bold tracking-wide\">Room Settings & Coils</h1>\n      </div>\n      <button onclick=\"saveAllData()\" class=\"inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-semibold px-4 py-2 rounded-lg shadow transition\">\n        <span>💾</span>\n        <span>Save Configuration</span>\n      </button>\n    </div>\n    <div class=\"p-6 space-y-6\">\n      <div class=\"space-y-3\">\n        <div class=\"flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2\">\n          <div class=\"flex items-center gap-2\">\n            <span class=\"text-lg\">📡</span>\n            <h2 class=\"text-sm font-bold text-slate-800 uppercase tracking-wide\">รายการห้องภายใต้แต่ละ MAC Address</h2>\n            <span class=\"text-xs text-slate-400 font-normal\">(ยุบทั้งหมดเป็นค่าเริ่มต้น • คลิกแถบหัวข้อเพื่อ ยุบ / ขยาย รายการ)</span>\n          </div>\n          <div class=\"flex items-center gap-2\">\n            <button onclick=\"expandAllMacs(true)\" class=\"text-xs bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-300 font-semibold px-2.5 py-1 rounded transition\">\n              🔽 ขยายทั้งหมด\n            </button>\n            <button onclick=\"expandAllMacs(false)\" class=\"text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold px-2.5 py-1 rounded transition\">\n              ▶️ ยุบทั้งหมด\n            </button>\n            <span id=\"saveStatus\" class=\"text-xs font-semibold text-emerald-600 hidden bg-emerald-50 px-3 py-1 rounded border border-emerald-200\">\n              ✅ บันทึกข้อมูลสำเร็จ!\n            </span>\n          </div>\n        </div>\n        <div id=\"macSectionsContainer\" class=\"space-y-4\"></div>\n      </div>\n      <div class=\"bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4 mt-6\">\n        <div class=\"flex flex-wrap items-center justify-between border-b border-slate-200 pb-3 gap-3\">\n          <div class=\"flex flex-wrap items-center gap-3\">\n            <div>\n              <h3 id=\"formTitle\" class=\"text-sm font-bold text-sky-800 uppercase tracking-wide\">Add / Edit Room</h3>\n              <p class=\"text-xs text-slate-500\">กำหนดชื่อห้อง, ดึง Device จาก Xweb และกำหนด Coils</p>\n            </div>\n            <div class=\"flex items-center gap-2 bg-sky-50 border border-sky-300 rounded-lg px-3 py-1 shadow-sm\">\n              <span class=\"text-xs font-bold text-sky-900\">กำหนดให้ MAC :</span>\n              <select id=\"formMacSelect\" onchange=\"onFormMacSelectChange(this.value)\" class=\"text-xs font-mono font-bold text-sky-950 bg-white border border-sky-300 rounded px-2.5 py-1 focus:ring-1 focus:ring-sky-500 focus:outline-none\">\n              </select>\n            </div>\n          </div>\n          <button onclick=\"createNewRoom()\" class=\"text-xs text-slate-500 hover:text-sky-700 underline\">\n            + เคลียร์ฟอร์ม\n          </button>\n        </div>\n        <div class=\"bg-white border border-sky-200 rounded-lg p-3\">\n          <div class=\"flex flex-wrap items-center gap-3\">\n            <label class=\"text-xs font-bold text-sky-900 whitespace-nowrap\">⚡ ดึงค่าอัตโนมัติจาก Xweb Device :</label>\n            <select id=\"selectDevice\" onchange=\"onSelectDevice(this.value)\" class=\"flex-1 min-w-[280px] border border-sky-300 rounded px-3 py-1.5 text-xs bg-sky-50/50 font-medium text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none\">\n              <option value=\"\">-- เลือก Device จาก Xweb (จะเติม FullName ให้อัตโนมัติ) --</option>\n            </select>\n          </div>\n        </div>\n        <div class=\"grid grid-cols-1 md:grid-cols-2 gap-4\">\n          <div>\n            <label class=\"block text-xs font-semibold text-slate-600 mb-1\">Room Name :</label>\n            <input type=\"text\" id=\"inputRoom\" placeholder=\"เช่น room1, room2\" class=\"w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs font-semibold focus:ring-1 focus:ring-sky-500 focus:outline-none bg-white\">\n          </div>\n          <div>\n            <label class=\"block text-xs font-semibold text-slate-600 mb-1\">FullName :</label>\n            <input type=\"text\" id=\"inputFullName\" placeholder=\"เช่น iPro-Step-AirDefault-Control\" class=\"w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-sky-500 focus:outline-none bg-white\" disabled>\n          </div>\n        </div>\n        <div class=\"pt-2\">\n          <div class=\"flex items-center justify-between mb-2\">\n            <div>\n              <span class=\"text-xs font-bold text-slate-700 uppercase\">COILS ในห้องนี้</span>\n              <span class=\"text-[11px] text-slate-400 ml-2\">เลือก Xweb Url (Selected), เลือก DEVICE (Selected) และเลือก POINT (Selected)</span>\n            </div>\n          </div>\n          <div class=\"overflow-x-auto border border-slate-200 rounded-lg bg-white\">\n            <table class=\"w-full text-left text-sm text-slate-700\">\n              <thead class=\"bg-slate-100 text-xs uppercase text-slate-600 border-b border-slate-200\">\n                <tr>\n                  <th class=\"py-2.5 px-3 text-center w-12\">ลบ</th>\n                  <th class=\"py-2.5 px-3 text-center w-12\">#</th>\n                  <th class=\"py-2.5 px-3 min-w-[260px]\">Xweb Url</th>\n                  <th class=\"py-2.5 px-3 min-w-[220px]\">DEVICE</th>\n                  <th class=\"py-2.5 px-3 min-w-[240px]\">POINT</th>\n                </tr>\n              </thead>\n              <tbody id=\"coilsTableBody\" class=\"divide-y divide-slate-200\"></tbody>\n            </table>\n          </div>\n          <div class=\"mt-3\">\n            <button onclick=\"addCoilRow()\" class=\"inline-flex items-center gap-1.5 text-sky-600 hover:text-sky-800 font-semibold text-xs px-3 py-1.5 rounded-lg hover:bg-sky-100 transition border border-dashed border-sky-300 bg-white\">\n              <span>➕</span>\n              <span>เพิ่ม Coil</span>\n            </button>\n          </div>\n        </div>\n\n        <div class=\"flex items-center gap-2 pt-3 border-t border-slate-200\">\n          <button onclick=\"applyRoomChanges()\" class=\"bg-[#0284c7] hover:bg-sky-600 text-white font-semibold text-xs px-4 py-2 rounded-lg shadow transition\">\n            ADD / EDIT ROOM\n          </button>\n          <button onclick=\"createNewRoom()\" class=\"bg-slate-400 hover:bg-slate-500 text-white font-semibold text-xs px-4 py-2 rounded-lg transition\">\n            BACK / CLEAR\n          </button>\n        </div>\n      </div>\n    </div>\n  </div>\n\n  <script>\n    let macGroups = [];\n    try {\n      macGroups = {{{roomsJson}}} || [];\n    } catch(e) { macGroups = []; }\n\n    let xwebData = {};\n    try {\n      xwebData = {{{xwebDataJson}}} || {};\n    } catch(e) { xwebData = {}; }\n\n    let xwebMacs = [];\n    try {\n      xwebMacs = {{{xwebMacsJson}}} || [];\n    } catch(e) { xwebMacs = []; }\n\n    function getAllAvailableMacs() {\n      const macSet = new Set();\n      xwebMacs.forEach(x => { if (x.mac) macSet.add(x.mac); });\n      Object.keys(xwebData).forEach(m => { if (m) macSet.add(m); });\n      macGroups.forEach(g => { if (g.mac) macSet.add(g.mac); });\n      if (macSet.size === 0) macSet.add(\"000AF67C01AC\");\n      return Array.from(macSet);\n    }\n\n    const allMacList = getAllAvailableMacs();\n    let currentMac = allMacList[0] || \"000AF67C01AC\";\n    let editingRoomIndex = -1;\n    let currentCoils = [];\n    let currentRoomDeviceId = \"\";\n    \n    // สถานะการยุบ/ขยาย: เริ่มต้นให้ยุบทั้งหมด (true)\n    let collapsedState = {}; \n\n    function isMacCollapsed(mac) {\n      return collapsedState[mac] !== undefined ? collapsedState[mac] : true;\n    }\n\n    function getCurrentMacObj() {\n      return xwebData[currentMac] || null;\n    }\n\n    function getCurrentDevices() {\n      const mObj = getCurrentMacObj();\n      return (mObj && mObj._devices) ? mObj._devices : {};\n    }\n\n    function getRoomsForMac(mac) {\n      let group = macGroups.find(m => m.mac === mac);\n      if (!group) {\n        group = { mac: mac, rooms: [] };\n        macGroups.push(group);\n      }\n      return group.rooms;\n    }\n\n    function updateFormMacDropdown() {\n      const sel = document.getElementById(\"formMacSelect\");\n      if (!sel) return;\n      sel.innerHTML = \"\";\n      const macs = getAllAvailableMacs();\n      macs.forEach(m => {\n        const opt = document.createElement(\"option\");\n        opt.value = m;\n        const site = xwebData[m]?._attr?.site_name;\n        opt.textContent = site ? `${m} (${site})` : m;\n        if (m === currentMac) opt.selected = true;\n        sel.appendChild(opt);\n      });\n    }\n\n    function onFormMacSelectChange(newMac) {\n      currentMac = newMac;\n      currentRoomDeviceId = \"\";\n      populateDeviceDropdown(\"\");\n      renderCoilsTable();\n    }\n\n    function renderAllMacSections() {\n      const container = document.getElementById(\"macSectionsContainer\");\n      if (!container) return;\n      container.innerHTML = \"\";\n      const allMacs = getAllAvailableMacs();\n\n      allMacs.forEach(mac => {\n        const rooms = getRoomsForMac(mac);\n        const isCollapsed = isMacCollapsed(mac);\n        const mObj = xwebData[mac] || {};\n        const siteName = mObj?._attr?.site_name || \"\";\n        const devCount = mObj?._devices ? Object.keys(mObj._devices).length : 0;\n\n        const card = document.createElement(\"div\");\n        card.className = \"bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden\";\n\n        // Header\n        const header = document.createElement(\"div\");\n        header.className = \"bg-slate-50 hover:bg-slate-100/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 cursor-pointer border-b border-slate-200 select-none\";\n        header.onclick = (e) => {\n          if (e.target.closest(\"button\")) return;\n          toggleMacCollapse(mac);\n        };\n\n        header.innerHTML = `\n          <div class=\"flex items-center gap-3\">\n            <span class=\"text-xs font-bold text-slate-500 transition-transform duration-200 inline-block ${isCollapsed ? '' : 'rotate-90'}\">▶</span>\n            <div class=\"flex items-center gap-1.5\">\n              <span class=\"text-xs font-bold text-slate-500 uppercase\">MAC:</span>\n              <span class=\"font-mono font-bold text-sky-950 text-sm\">${mac}</span>\n            </div>\n            ${siteName ? `<span class=\"bg-sky-100 text-sky-800 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-sky-200\">📍 ${siteName}</span>` : ''}\n            ${devCount > 0 ? `<span class=\"bg-slate-200/80 text-slate-700 text-xs px-2 py-0.5 rounded font-medium\">⚡ ${devCount} Devices</span>` : ''}\n          </div>\n\n          <div class=\"flex items-center gap-3\">\n            <span class=\"text-xs font-bold ${rooms.length > 0 ? 'text-sky-700 bg-sky-50 border border-sky-200' : 'text-slate-400 bg-slate-100'} px-2.5 py-1 rounded-md\">\n              ${rooms.length} ห้อง\n            </span>\n            <button onclick=\"startAddRoomForMac('${mac}')\" class=\"inline-flex items-center gap-1 text-xs bg-sky-600 hover:bg-sky-700 text-white font-semibold px-3 py-1.5 rounded-lg shadow-sm transition\">\n              <span>➕</span>\n              <span>เพิ่มห้องใน MAC นี้</span>\n            </button>\n          </div>\n        `;\n        card.appendChild(header);\n\n        // Body (Collapsible)\n        if (!isCollapsed) {\n          const body = document.createElement(\"div\");\n          body.className = \"p-4\";\n\n          if (rooms.length === 0) {\n            body.innerHTML = `\n              <div class=\"text-center py-6 text-slate-400 text-xs border border-dashed border-slate-200 rounded-lg bg-slate-50/50\">\n                ยังไม่มีห้องภายใต้ MAC: <span class=\"font-mono font-bold text-slate-600\">${mac}</span> \n                (กดปุ่ม <b>\"➕ เพิ่มห้องใน MAC นี้\"</b> เพื่อสร้างห้อง)\n              </div>\n            `;\n          } else {\n            const tableWrap = document.createElement(\"div\");\n            tableWrap.className = \"overflow-x-auto border border-slate-200 rounded-lg\";\n\n            let rowsHtml = \"\";\n            rooms.forEach((r, idx) => {\n              rowsHtml += `\n                <tr class=\"hover:bg-slate-50 transition border-b border-slate-200 last:border-0\">\n                  <td class=\"py-2.5 px-3 text-center\">\n                    <button onclick=\"deleteRoomFromMac('${mac}', ${idx})\" class=\"text-slate-400 hover:text-red-500 p-1 rounded transition\" title=\"ลบห้อง\">🗑️</button>\n                  </td>\n                  <td class=\"py-2.5 px-3 font-semibold text-sky-900\">${r.room || ''}</td>\n                  <td class=\"py-2.5 px-3 text-slate-700 text-xs\">${r.fullName || ''}</td>\n                  <td class=\"py-2.5 px-3 text-center font-bold text-slate-700\">${(r.coils || []).length}</td>\n                  <td class=\"py-2.5 px-3 text-center\">\n                    <button onclick=\"editRoomForMac('${mac}', ${idx})\" class=\"text-xs bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-300 font-semibold px-2.5 py-1 rounded transition\">แก้ไข</button>\n                  </td>\n                </tr>\n              `;\n            });\n\n            tableWrap.innerHTML = `\n              <table class=\"w-full text-left text-sm text-slate-700\">\n                <thead class=\"bg-slate-100 text-xs uppercase text-slate-600 border-b border-slate-200\">\n                  <tr>\n                    <th class=\"py-2.5 px-3 text-center w-12\">ลบ</th>\n                    <th class=\"py-2.5 px-3 min-w-[120px]\">Room Name</th>\n                    <th class=\"py-2.5 px-3 min-w-[200px]\">FullName</th>\n                    <th class=\"py-2.5 px-3 text-center w-24\">จำนวน Coils</th>\n                    <th class=\"py-2.5 px-3 text-center w-24\">จัดการ</th>\n                  </tr>\n                </thead>\n                <tbody class=\"divide-y divide-slate-200\">${rowsHtml}</tbody>\n              </table>\n            `;\n            body.appendChild(tableWrap);\n          }\n          card.appendChild(body);\n        }\n\n        container.appendChild(card);\n      });\n    }\n\n    function toggleMacCollapse(mac) {\n      collapsedState[mac] = !isMacCollapsed(mac);\n      renderAllMacSections();\n    }\n\n    function expandAllMacs(expand) {\n      const allMacs = getAllAvailableMacs();\n      allMacs.forEach(m => {\n        collapsedState[m] = !expand;\n      });\n      renderAllMacSections();\n    }\n\n    function populateDeviceDropdown(selectedDevId) {\n      const sel = document.getElementById(\"selectDevice\");\n      sel.innerHTML = \"<option value=''>-- เลือก Device จาก Xweb (จะเติม FullName ให้อัตโนมัติ) --</option>\";\n      const devs = getCurrentDevices();\n\n      Object.entries(devs).forEach(([devId, dev]) => {\n        const opt = document.createElement(\"option\");\n        opt.value = devId;\n        opt.textContent = `[Adr ${dev.adr}] ${dev.name} (Dev ${dev.deviceId || devId})`;\n        if (devId === String(selectedDevId) || dev.adr === String(selectedDevId)) {\n          opt.selected = true;\n        }\n        sel.appendChild(opt);\n      });\n    }\n\n    function onSelectDevice(devId) {\n      if (!devId) return;\n      const devs = getCurrentDevices();\n      const dev = devs[devId];\n      if (dev) {\n        document.getElementById(\"inputFullName\").value = dev.name || \"\";\n        currentRoomDeviceId = String(dev.deviceId || devId);\n\n        if (currentCoils.length > 0 && !currentCoils[0].dev_id && !currentCoils[0].device) {\n          currentCoils[0].dev_id = currentRoomDeviceId;\n          currentCoils[0].device = currentRoomDeviceId;\n        }\n        renderCoilsTable();\n      }\n    }\n\n    function getAvailableXwebUrls() {\n      const urls = [];\n      const seen = new Set();\n\n      xwebMacs.forEach(e => {\n        if (e.host && !seen.has(e.host)) {\n          seen.add(e.host);\n          urls.push({ url: e.host, label: `${e.host} (${e.mac || 'Xweb'})` });\n        }\n      });\n\n      if (urls.length === 0) {\n        // urls.push({ url: \"https://172.17.6.109:8081/\", label: \"https://172.17.6.109:8081/\" });\n      }\n      return urls;\n    }\n\n    function syncCoilInputsFromDOM() {\n      currentCoils.forEach((c, i) => {\n        const urlInput = document.getElementById(`coil_url_${i}`);\n        if (urlInput) c.xweb_url = urlInput.value.trim();\n\n        const devInput = document.getElementById(`coil_dev_${i}`);\n        if (devInput) {\n          c.dev_id = devInput.value.trim();\n          c.device = devInput.value.trim();\n        }\n\n        const ptInput = document.getElementById(`coil_pt_${i}`);\n        if (ptInput) {\n          c.point_id = ptInput.value.trim();\n          c.point = ptInput.value.trim();\n        }\n      });\n    }\n\n    function renderCoilsTable() {\n      const tbody = document.getElementById(\"coilsTableBody\");\n      tbody.innerHTML = \"\";\n      const xwebUrls = getAvailableXwebUrls();\n      const devs = getCurrentDevices();\n\n      const activeEndpoint = xwebMacs.find(e => e.mac === currentMac);\n      const defaultHostUrl = (activeEndpoint && activeEndpoint.host) ? activeEndpoint.host : (xwebUrls[0] ? xwebUrls[0].url : \"\");\n\n      currentCoils.forEach((c, i) => {\n        const tr = document.createElement(\"tr\");\n        tr.className = \"hover:bg-slate-50 transition\";\n\n        const selectedUrl = c.xweb_url || c.url || defaultHostUrl;\n        const currentDevId = String(c.dev_id !== undefined ? c.dev_id : (c.device !== undefined ? c.device : (currentRoomDeviceId || \"\")));\n        const currentPtId = String(c.point_id !== undefined ? c.point_id : (c.point !== undefined ? c.point : \"\"));\n\n        // 1. Build Xweb Url Options\n        let urlOptionsHtml = \"\";\n        let urlMatched = false;\n        xwebUrls.forEach(u => {\n          const isSel = (selectedUrl === u.url);\n          if (isSel) urlMatched = true;\n          const selAttr = isSel ? \"selected\" : \"\";\n          urlOptionsHtml += `<option value='${u.url}' ${selAttr}>${u.label}</option>`;\n        });\n        if (selectedUrl && !urlMatched) {\n          urlOptionsHtml += `<option value='${selectedUrl}' selected>${selectedUrl} (กำหนดเอง)</option>`;\n        }\n\n        // 2. Build DEVICE Options (Selected)\n        let devOptionsHtml = \"<option value=''>-- เลือก Device --</option>\";\n        let devMatched = false;\n        Object.entries(devs).forEach(([dId, dev]) => {\n          const devVal = String(dev.deviceId || dId);\n          const isSel = (currentDevId === devVal || currentDevId === String(dev.adr));\n          if (isSel) devMatched = true;\n          const selAttr = isSel ? \"selected\" : \"\";\n          devOptionsHtml += `<option value='${devVal}' ${selAttr}>[${devVal}] ${dev.name} (Adr ${dev.adr})</option>`;\n        });\n        if (currentDevId && !devMatched) {\n          devOptionsHtml += `<option value='${currentDevId}' selected>[Dev ${currentDevId}] (กำหนดเอง)</option>`;\n        }\n\n        // 3. Build POINT Options (Selected) ตาม Device ที่เลือก\n        let ptOptionsHtml = \"<option value=''>-- เลือก Point --</option>\";\n        let ptMatched = false;\n\n        let activeDevObj = devs[currentDevId] || Object.values(devs).find(d => String(d.deviceId || d.adr) === currentDevId);\n        if (!activeDevObj && Object.keys(devs).length > 0) {\n          activeDevObj = Object.values(devs)[0];\n        }\n\n        if (activeDevObj && Array.isArray(activeDevObj.analogInput)) {\n          activeDevObj.analogInput.forEach(p => {\n            const pVal = String(p.point_id);\n            const isSel = (currentPtId === pVal);\n            if (isSel) ptMatched = true;\n            const selAttr = isSel ? \"selected\" : \"\";\n            ptOptionsHtml += `<option value='${pVal}' ${selAttr}>[Point ${pVal}] ${p.name} ${p.unit ? '(' + p.unit + ')' : ''}</option>`;\n          });\n        }\n        if (currentPtId && !ptMatched) {\n          ptOptionsHtml += `<option value='${currentPtId}' selected>[Point ${currentPtId}] (กำหนดเอง)</option>`;\n        }\n\n        tr.innerHTML = `\n          <td class=\"py-2 px-3 text-center\">\n            <button onclick=\"syncCoilInputsFromDOM(); currentCoils.splice(${i}, 1); renderCoilsTable();\" class=\"text-slate-400 hover:text-red-500 p-1 rounded transition\" title=\"ลบ Coil\">🗑️</button>\n          </td>\n          <td class=\"py-2 px-3 text-center font-semibold text-slate-500 text-xs\">${i + 1}</td>\n          <td class=\"py-2 px-3\">\n            <select id=\"coil_url_${i}\" onchange=\"currentCoils[${i}].xweb_url = this.value\" class=\"w-full border border-sky-300 rounded px-2 py-1 text-xs bg-white font-medium text-slate-800 focus:ring-1 focus:ring-sky-500 focus:outline-none\">\n              ${urlOptionsHtml}\n            </select>\n          </td>\n          <td class=\"py-2 px-3\">\n            <select id=\"coil_dev_${i}\" onchange=\"onCoilDeviceChange(${i}, this.value)\" class=\"w-full border border-sky-300 rounded px-2 py-1 text-xs bg-white font-medium text-slate-800 focus:ring-1 focus:ring-sky-500 focus:outline-none\">\n              ${devOptionsHtml}\n            </select>\n          </td>\n          <td class=\"py-2 px-3\">\n            <select id=\"coil_pt_${i}\" onchange=\"onCoilPointChange(${i}, this)\" class=\"w-full border border-sky-300 rounded px-2 py-1 text-xs bg-white font-medium text-slate-800 focus:ring-1 focus:ring-sky-500 focus:outline-none\">\n              ${ptOptionsHtml}\n            </select>\n          </td>\n        `;\n        tbody.appendChild(tr);\n      });\n    }\n\n    function onCoilDeviceChange(idx, newDevId) {\n      syncCoilInputsFromDOM();\n      currentCoils[idx].dev_id = newDevId;\n      currentCoils[idx].device = newDevId;\n      const devs = getCurrentDevices();\n      const devObj = devs[newDevId] || Object.values(devs).find(d => String(d.deviceId || d.adr) === newDevId);\n      if (devObj && Array.isArray(devObj.analogInput) && devObj.analogInput.length > 0) {\n        currentCoils[idx].point_id = String(devObj.analogInput[0].point_id);\n        currentCoils[idx].point = currentCoils[idx].point_id;\n      }\n      renderCoilsTable();\n    }\n\n    function onCoilPointChange(idx, selectElem) {\n      const newPtId = selectElem.value;\n      currentCoils[idx].point_id = newPtId;\n      currentCoils[idx].point = newPtId;\n    }\n\n    function addCoilRow() {\n      syncCoilInputsFromDOM();\n      const nextNo = currentCoils.length + 1;\n      const xwebUrls = getAvailableXwebUrls();\n      const activeEndpoint = xwebMacs.find(e => e.mac === currentMac);\n      const defaultUrl = (activeEndpoint && activeEndpoint.host) ? activeEndpoint.host : (xwebUrls[0]?.url || \"\");\n\n      const devs = getCurrentDevices();\n      const firstDevId = currentRoomDeviceId || Object.keys(devs)[0] || \"1\";\n      const devObj = devs[firstDevId] || Object.values(devs)[0];\n      let firstPointId = \"1\";\n      if (devObj && Array.isArray(devObj.analogInput) && devObj.analogInput.length >= nextNo) {\n        firstPointId = String(devObj.analogInput[nextNo - 1].point_id);\n      } else if (devObj && Array.isArray(devObj.analogInput) && devObj.analogInput.length > 0) {\n        firstPointId = String(devObj.analogInput[0].point_id);\n      }\n\n      currentCoils.push({\n        coil_no: nextNo,\n        xweb_url: defaultUrl,\n        dev_id: firstDevId,\n        device: firstDevId,\n        point_id: firstPointId,\n        point: firstPointId\n      });\n      renderCoilsTable();\n    }\n\n    function startAddRoomForMac(mac) {\n      currentMac = mac;\n      collapsedState[mac] = false;\n      renderAllMacSections();\n\n      editingRoomIndex = -1;\n      updateFormMacDropdown();\n      document.getElementById(\"formTitle\").innerText = `Add Room to MAC: ${mac}`;\n      document.getElementById(\"inputRoom\").value = \"\";\n      document.getElementById(\"inputFullName\").value = \"\";\n      currentRoomDeviceId = \"\";\n      populateDeviceDropdown(\"\");\n\n      const xwebUrls = getAvailableXwebUrls();\n      const activeEndpoint = xwebMacs.find(e => e.mac === currentMac);\n      const defaultUrl = (activeEndpoint && activeEndpoint.host) ? activeEndpoint.host : (xwebUrls[0]?.url || \"\");\n\n      const devs = getCurrentDevices();\n      const firstDevId = Object.keys(devs)[0] || \"1\";\n      const devObj = devs[firstDevId];\n      const firstPtId = (devObj && Array.isArray(devObj.analogInput) && devObj.analogInput[0]) ? String(devObj.analogInput[0].point_id) : \"1\";\n\n      currentCoils = [{\n        coil_no: 1,\n        xweb_url: defaultUrl,\n        dev_id: firstDevId,\n        device: firstDevId,\n        point_id: firstPtId,\n        point: firstPtId\n      }];\n      renderCoilsTable();\n\n      document.getElementById(\"formTitle\").scrollIntoView({ behavior: 'smooth', block: 'center' });\n    }\n\n    function editRoomForMac(mac, idx) {\n      currentMac = mac;\n      collapsedState[mac] = false;\n      renderAllMacSections();\n\n      editingRoomIndex = idx;\n      updateFormMacDropdown();\n      const rooms = getRoomsForMac(mac);\n      const r = rooms[idx];\n      document.getElementById(\"formTitle\").innerText = `Edit Room (${r.room}) on MAC: ${mac}`;\n      document.getElementById(\"inputRoom\").value = r.room || \"\";\n      document.getElementById(\"inputFullName\").value = r.fullName || \"\";\n\n      const devs = getCurrentDevices();\n      let matchedDevId = \"\";\n      Object.entries(devs).forEach(([dId, d]) => {\n        if ((r.adr && String(d.adr) === String(r.adr)) || d.name === r.fullName) {\n          matchedDevId = dId;\n        }\n      });\n      currentRoomDeviceId = matchedDevId;\n      populateDeviceDropdown(matchedDevId);\n\n      const rawCoils = r.coils || [];\n      const xwebUrls = getAvailableXwebUrls();\n      const activeEndpoint = xwebMacs.find(e => e.mac === currentMac);\n      const defaultUrl = (activeEndpoint && activeEndpoint.host) ? activeEndpoint.host : (xwebUrls[0]?.url || \"\");\n\n      currentCoils = rawCoils.map((c, i) => ({\n        coil_no: c.coil_no || (i + 1),\n        xweb_url: c.xweb_url || c.url || defaultUrl,\n        dev_id: String(c.dev_id !== undefined ? c.dev_id : (c.device !== undefined ? c.device : \"1\")),\n        device: String(c.device !== undefined ? c.device : (c.dev_id !== undefined ? c.dev_id : \"1\")),\n        point_id: String(c.point_id !== undefined ? c.point_id : (c.point !== undefined ? c.point : \"1\")),\n        point: String(c.point !== undefined ? c.point : (c.point_id !== undefined ? c.point_id : \"1\"))\n      }));\n\n      if (currentCoils.length === 0) {\n        currentCoils = [{\n          coil_no: 1,\n          xweb_url: defaultUrl,\n          dev_id: matchedDevId || \"1\",\n          device: matchedDevId || \"1\",\n          point_id: \"1\",\n          point: \"1\"\n        }];\n      }\n\n      renderCoilsTable();\n      document.getElementById(\"formTitle\").scrollIntoView({ behavior: 'smooth', block: 'center' });\n    }\n\n    function createNewRoom() {\n      editingRoomIndex = -1;\n      updateFormMacDropdown();\n      document.getElementById(\"formTitle\").innerText = `Add Room to MAC:`;\n      document.getElementById(\"inputRoom\").value = \"\";\n      document.getElementById(\"inputFullName\").value = \"\";\n      currentRoomDeviceId = \"\";\n      populateDeviceDropdown(\"\");\n\n      const xwebUrls = getAvailableXwebUrls();\n      const activeEndpoint = xwebMacs.find(e => e.mac === currentMac);\n      const defaultUrl = (activeEndpoint && activeEndpoint.host) ? activeEndpoint.host : (xwebUrls[0]?.url || \"\");\n\n      const devs = getCurrentDevices();\n      const firstDevId = Object.keys(devs)[0] || \"1\";\n\n      currentCoils = [{\n        coil_no: 1,\n        xweb_url: defaultUrl,\n        dev_id: firstDevId,\n        device: firstDevId,\n        point_id: \"1\",\n        point: \"1\"\n      }];\n      renderCoilsTable();\n    }\n\n    function applyRoomChanges() {\n      syncCoilInputsFromDOM();\n      const roomName = document.getElementById(\"inputRoom\")?.value.trim();\n      if (!roomName) return alert(\"กรุณาระบุ Room Name\");\n\n      const rooms = getRoomsForMac(currentMac);\n      const prevRoom = (editingRoomIndex >= 0 && rooms[editingRoomIndex]) ? rooms[editingRoomIndex] : {};\n      const roomData = {\n        ...prevRoom,\n        room: roomName,\n        fullName: document.getElementById(\"inputFullName\").value.trim(),\n        coils: currentCoils\n      };\n\n      if (editingRoomIndex >= 0) {\n        rooms[editingRoomIndex] = roomData;\n      } else {\n        rooms.push(roomData);\n      }\n      collapsedState[currentMac] = false;\n      renderAllMacSections();\n      createNewRoom();\n      alert(`บันทึกห้อง \"${roomName}\" ลงใน MAC: ${currentMac} ในตารางเรียบร้อยแล้ว (อย่าลืมกด Save Configuration ด้านบนเพื่อบันทึกไฟล์)`);\n    }\n\n    function deleteRoomFromMac(mac, idx) {\n      const rooms = getRoomsForMac(mac);\n      if (confirm(`คุณต้องการลบ ${rooms[idx].room} ใน MAC ${mac} ใช่หรือไม่?`)) {\n        rooms.splice(idx, 1);\n        renderAllMacSections();\n        if (editingRoomIndex === idx && currentMac === mac) createNewRoom();\n      }\n    }\n\n    function saveAllData() {\n      syncCoilInputsFromDOM();\n      \n      if (editingRoomIndex >= 0) {\n        const currentRoomName = document.getElementById(\"inputRoom\")?.value.trim();\n        if (currentRoomName) {\n          const rooms = getRoomsForMac(currentMac);\n          const prevRoom = rooms[editingRoomIndex] || {};\n          rooms[editingRoomIndex] = {\n            ...prevRoom,\n            room: currentRoomName,\n            fullName: document.getElementById(\"inputFullName\").value.trim(),\n            coils: currentCoils\n          };\n          renderAllMacSections();\n        }\n      }\n\n      // console.log(\"กำลังส่งข้อมูล Multi-MAC ไปยัง /api/save-rooms :\", macGroups);\n\n      fetch('/api/save-rooms', {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify(macGroups)\n      })\n      .then(async res => {\n        if (!res.ok) {\n          const errText = await res.text();\n          throw new Error(errText || (\"HTTP \" + res.status));\n        }\n        return res.json();\n      })\n      .then(data => {\n        // console.log(\"Response:\", data);\n        const status = document.getElementById(\"saveStatus\");\n        if (status) {\n          status.classList.remove(\"hidden\");\n          setTimeout(() => status.classList.add(\"hidden\"), 3000);\n        }\n        alert(\"✅ บันทึกข้อมูลการตั้งค่าทุก MAC เรียบร้อยแล้ว!\");\n      })\n      .catch(err => {\n        console.error(\"Save error:\", err);\n        alert(\"❌ เกิดข้อผิดพลาดในการบันทึก: \" + err.message);\n      });\n    }\n\n    // Initialize UI\n    updateFormMacDropdown();\n    renderAllMacSections();\n    createNewRoom();\n  </script>\n</body>\n</html>",
+        "output": "str",
+        "x": 1930,
+        "y": 840,
+        "wires": [
+            [
+                "520445d4c20fe44a"
+            ]
+        ]
+    },
+    {
+        "id": "520445d4c20fe44a",
+        "type": "http response",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "statusCode": "200",
+        "headers": {
+            "Content-Type": "text/html"
+        },
+        "x": 2080,
+        "y": 840,
+        "wires": []
+    },
+    {
+        "id": "b3b383a2d0ca303e",
+        "type": "debug",
+        "z": "43d643e7c6f2c9d5",
+        "name": "debug 41",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1980,
+        "y": 1420,
+        "wires": []
+    },
+    {
+        "id": "482ee5a732d72c01",
+        "type": "comment",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Sim_Data",
+        "info": "",
+        "x": 160,
+        "y": 3400,
+        "wires": []
+    },
+    {
+        "id": "8bce6bc56c28c0d4",
+        "type": "debug",
+        "z": "43d643e7c6f2c9d5",
+        "name": "debug 42",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1680,
+        "y": 1260,
+        "wires": []
+    },
+    {
+        "id": "1c0fc65a34c924c7",
+        "type": "inject",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Load RoomSettings on Start",
+        "props": [
+            {
+                "p": "filename",
+                "v": "/data/room_settings.json",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.2,
+        "topic": "",
+        "x": 220,
+        "y": 2280,
+        "wires": [
+            [
+                "67de351fe0fc32e3"
+            ]
+        ]
+    },
+    {
+        "id": "67de351fe0fc32e3",
+        "type": "file in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Read /data/room_settings.json",
+        "filename": "filename",
+        "filenameType": "msg",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": true,
+        "encoding": "none",
+        "allProps": false,
+        "x": 490,
+        "y": 2280,
+        "wires": [
+            [
+                "b2c5b69eade8646d"
+            ]
+        ]
+    },
+    {
+        "id": "b2c5b69eade8646d",
+        "type": "json",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 690,
+        "y": 2280,
+        "wires": [
+            [
+                "4490fc4e573447b6"
+            ]
+        ]
+    },
+    {
+        "id": "4490fc4e573447b6",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Set RoomSettings Context",
+        "func": "let macGroups = Array.isArray(msg.payload) ? msg.payload : [];\nif (macGroups.length > 0 && !macGroups[0].mac && macGroups[0].room) {\n    const cfg = flow.get(\"Configuration\") || {};\n    const firstMac = cfg.endpointConfigs?.[0]?.mac || \"000AF67C01AC\";\n    macGroups = [{ mac: firstMac, rooms: macGroups }];\n}\nflow.set(\"RoomSettings\", macGroups);\nnode.status({ fill: \"green\", shape: \"dot\", text: `Loaded ${macGroups.length} MAC(s)` });\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 900,
+        "y": 2280,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c7cf7860cc2d111d",
+        "type": "catch",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Catch Init RoomSettings",
+        "scope": [
+            "67de351fe0fc32e3",
+            "b2c5b69eade8646d"
+        ],
+        "uncaught": false,
+        "x": 470,
+        "y": 2340,
+        "wires": [
+            [
+                "9b2785f1ff77ec0b"
+            ]
+        ]
+    },
+    {
+        "id": "9b2785f1ff77ec0b",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Warn Missing room_settings",
+        "func": "const errMsg = msg.error && msg.error.message ? msg.error.message : \"Cannot read room_settings.json\";\nnode.status({ fill: \"yellow\", shape: \"ring\", text: errMsg.slice(0, 45) });\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 720,
+        "y": 2340,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "08021b0f73efdde2",
+        "type": "comment",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Real_Data",
+        "info": "",
+        "x": 160,
+        "y": 2100,
+        "wires": []
+    },
+    {
+        "id": "cec0c5653c75ebed",
+        "type": "http in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "url": "/api/data",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 160,
+        "y": 2140,
+        "wires": [
+            [
+                "7d131df4b5729ce9",
+                "82f89dcd1fe4c691"
+            ]
+        ]
+    },
+    {
+        "id": "7d131df4b5729ce9",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "JWT Verify",
+        "func": "const headers = msg.req && msg.req.headers ? msg.req.headers : {};\nconst authHeader = headers.authorization || headers.Authorization || \"\";\n\nif (typeof authHeader !== \"string\") {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Missing or malformed Authorization header\"\n    };\n    return [null, msg];\n}\n\nconst match = authHeader.trim().match(/^Bearer\\s+(.+)$/i);\nif (!match) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Missing or malformed Authorization header\"\n    };\n    return [null, msg];\n}\n\nconst token = match[1].trim().replace(/^\"+|\"+$/g, \"\");\nif (!token) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Missing Bearer token\"\n    };\n    return [null, msg];\n}\n\nconst secretKey = env.get(\"JWT\");\nif (!secretKey) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"JWT secret key is not configured\"\n    };\n    return [null, msg];\n}\n\ntry {\n    const decoded = jwt.verify(token, secretKey);\n    msg.jwt = decoded;\n    return [msg, null];\n} catch (err) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: err.message\n    };\n    return [null, msg];\n}",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "jwt",
+                "module": "jsonwebtoken"
+            }
+        ],
+        "x": 350,
+        "y": 2140,
+        "wires": [
+            [
+                "7ab8fd362380a4a2"
+            ],
+            [
+                "929ddf27c68c1b64"
+            ]
+        ]
+    },
+    {
+        "id": "7ab8fd362380a4a2",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "query",
+        "func": "const rawBody =\n    msg.req && msg.req.body && typeof msg.req.body === \"object\" && Object.keys(msg.req.body).length > 0\n        ? msg.req.body\n        : (msg.payload && typeof msg.payload === \"object\" ? msg.payload : {});\n\nconst query = (rawBody.query && typeof rawBody.query === \"object\")\n    ? rawBody.query\n    : rawBody;\n\nconst jwtData = (msg.jwt && typeof msg.jwt === \"object\") ? msg.jwt : {};\n\nconst now = new Date();\nconst DAY_MS = 24 * 60 * 60 * 1000;\nconst MIN_MS = 60 * 1000;\n\nconst LIMIT_PRESETS_MS = {\n    \"unlimited\": null,\n    \"unlimit\": null,\n    \"all\": null,\n    \"30d\": 30 * DAY_MS,\n    \"30day\": 30 * DAY_MS,\n    \"30days\": 30 * DAY_MS,\n    \"60d\": 60 * DAY_MS,\n    \"60day\": 60 * DAY_MS,\n    \"60days\": 60 * DAY_MS,\n    \"90d\": 90 * DAY_MS,\n    \"90day\": 90 * DAY_MS,\n    \"90days\": 90 * DAY_MS,\n    \"120d\": 120 * DAY_MS,\n    \"120day\": 120 * DAY_MS,\n    \"120days\": 120 * DAY_MS\n};\n\nconst INTERVAL_PRESETS_MS = {\n    \"5min\": 5 * MIN_MS,\n    \"5mins\": 5 * MIN_MS,\n    \"5m\": 5 * MIN_MS,\n    \"10min\": 10 * MIN_MS,\n    \"10mins\": 10 * MIN_MS,\n    \"10m\": 10 * MIN_MS,\n    \"15min\": 15 * MIN_MS,\n    \"15mins\": 15 * MIN_MS,\n    \"15m\": 15 * MIN_MS,\n    \"30min\": 30 * MIN_MS,\n    \"30mins\": 30 * MIN_MS,\n    \"30m\": 30 * MIN_MS,\n    \"1hr\": 60 * MIN_MS,\n    \"1h\": 60 * MIN_MS,\n    \"1hour\": 60 * MIN_MS,\n    \"60min\": 60 * MIN_MS,\n    \"60m\": 60 * MIN_MS,\n    \"2hr\": 120 * MIN_MS,\n    \"2h\": 120 * MIN_MS,\n    \"2hour\": 120 * MIN_MS,\n    \"2hours\": 120 * MIN_MS,\n    \"120min\": 120 * MIN_MS,\n    \"120m\": 120 * MIN_MS\n};\n\nconst PRESETS_MS = {\n    \"24h\": 1 * DAY_MS,\n    \"24hr\": 1 * DAY_MS,\n    \"3d\": 3 * DAY_MS,\n    \"3day\": 3 * DAY_MS,\n    \"3days\": 3 * DAY_MS,\n    \"1w\": 7 * DAY_MS,\n    \"1week\": 7 * DAY_MS,\n    \"2w\": 14 * DAY_MS,\n    \"2week\": 14 * DAY_MS,\n    ...LIMIT_PRESETS_MS\n};\n\nfunction sendError(statusCode, message) {\n    node.status({ fill: \"red\", shape: \"ring\", text: message.slice(0, 50) });\n    msg.statusCode = statusCode;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message };\n    return [null, msg];\n}\n\nfunction parseDate(val) {\n    if (val === undefined || val === null || val === \"\") {\n        return null;\n    }\n    const str = String(val).trim();\n    const num = Number(str);\n    const d = !Number.isNaN(num) && str !== \"\" ? new Date(num) : new Date(str);\n    return Number.isNaN(d.getTime()) ? null : d;\n}\n\nfunction normKey(val) {\n    return String(val ?? \"\").trim().toLowerCase().replace(/\\s+/g, \"\");\n}\n\nconst rawLimitSource = (jwtData.export_limit !== undefined && jwtData.export_limit !== null && String(jwtData.export_limit).trim() !== \"\")\n    ? jwtData.export_limit\n    : query.limit;\n\nconst limitKey = (rawLimitSource !== undefined && rawLimitSource !== null && String(rawLimitSource).trim() !== \"\")\n    ? normKey(rawLimitSource)\n    : \"unlimited\";\n\nif (!Object.prototype.hasOwnProperty.call(LIMIT_PRESETS_MS, limitKey)) {\n    return sendError(400, `Unsupported export_limit '${rawLimitSource}'. Allowed: Unlimited, 30D, 60D, 90D, 120D.`);\n}\nconst maxLimitMs = LIMIT_PRESETS_MS[limitKey];\n\nconst rawIntervalSource = (jwtData.export_interval !== undefined && jwtData.export_interval !== null && String(jwtData.export_interval).trim() !== \"\")\n    ? jwtData.export_interval\n    : query.interval;\n\nconst intervalKey = normKey(rawIntervalSource);\nlet intervalMs = null;\nif (intervalKey && intervalKey !== \"raw\" && intervalKey !== \"none\") {\n    if (!Object.prototype.hasOwnProperty.call(INTERVAL_PRESETS_MS, intervalKey)) {\n        return sendError(400, `Unsupported export_interval '${rawIntervalSource}'. Allowed: 5min, 10min, 15min, 30min, 1hr, 2hr.`);\n    }\n    intervalMs = INTERVAL_PRESETS_MS[intervalKey];\n}\n\nlet startDate = null;\nlet endDate = now;\n\nconst inputRange = query.key || query.range || query.period || \"\";\nconst rawRange = normKey(inputRange);\n\nif (query.from || query.to || rawRange === \"custom\") {\n    startDate = parseDate(query.from);\n    endDate = query.to ? parseDate(query.to) : now;\n    if (!startDate || !endDate || startDate > endDate) {\n        return sendError(400, \"Invalid custom date range. Provide valid 'from' and 'to' (ISO 8601 or epoch ms), with from <= to.\");\n    }\n} else {\n    const key = rawRange || \"24hr\";\n    if (!Object.prototype.hasOwnProperty.call(PRESETS_MS, key)) {\n        return sendError(400, `Unsupported range '${inputRange}'. Allowed: 24hr, 3days, 1week, 2week, 30D, 60D, 90D, 120D, Unlimited, custom.`);\n    }\n    const durationMs = PRESETS_MS[key];\n    startDate = durationMs === null ? null : new Date(now.getTime() - durationMs);\n}\n\nif (maxLimitMs !== null) {\n    const minAllowedStart = new Date(now.getTime() - maxLimitMs);\n    if (endDate < minAllowedStart) {\n        return sendError(403, `Requested date range exceeds your export_limit (${rawLimitSource}).`);\n    }\n    if (startDate === null || startDate < minAllowedStart) {\n        startDate = minAllowedStart;\n    }\n}\n\nconst timestampFilter = { $lte: endDate };\nif (startDate !== null) {\n    timestampFilter.$gte = startDate;\n}\n\n// ไม่กรอง filter.mac เพื่อดึงข้อมูลจากทุก MAC\nconst filter = {\n    timestamp: timestampFilter\n};\n\nmsg.collection = \"tempReal\";\nmsg.queryMeta = {\n    mac: \"ALL\",\n    export_limit: limitKey,\n    export_interval: intervalKey || \"raw\",\n    intervalMs,\n    startDate,\n    endDate\n};\n\nif (intervalMs) {\n    msg.operation = \"aggregate\";\n    msg.payload = [\n        [\n            { $match: filter },\n            { $sort: { timestamp: -1 } },\n            {\n                $group: {\n                    _id: {\n                        mac: \"$mac\",\n                        bucket: {\n                            $subtract: [\n                                { $toLong: { $toDate: \"$timestamp\" } },\n                                { $mod: [{ $toLong: { $toDate: \"$timestamp\" } }, intervalMs] }\n                            ]\n                        }\n                    },\n                    doc: { $first: \"$$ROOT\" }\n                }\n            },\n            { $replaceRoot: { newRoot: \"$doc\" } },\n            { $sort: { timestamp: -1 } }\n        ],\n        { allowDiskUse: true }\n    ];\n} else {\n    msg.operation = \"find\";\n    msg.payload = [\n        filter,\n        {\n            sort: {\n                timestamp: -1\n            }\n        }\n    ];\n}\n\nnode.status({\n    fill: \"blue\",\n    shape: \"dot\",\n    text: `ALL MACs | ${intervalKey || \"raw\"} | ${rawRange || \"custom\"}`\n});\n\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 510,
+        "y": 2120,
+        "wires": [
+            [
+                "54e6b6b82538d15a"
+            ],
+            [
+                "929ddf27c68c1b64"
+            ]
+        ]
+    },
+    {
+        "id": "54e6b6b82538d15a",
+        "type": "mongodb4",
+        "z": "43d643e7c6f2c9d5",
+        "clientNode": "ad5e37d7d8e84a5a",
+        "mode": "collection",
+        "collection": "",
+        "operation": "",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "",
+        "x": 670,
+        "y": 2100,
+        "wires": [
+            [
+                "eda23fce4db132f1",
+                "8a3d773c19fb3df6"
+            ]
+        ]
+    },
+    {
+        "id": "eda23fce4db132f1",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "response",
+        "func": "const logs = msg.payload;\nif (!Array.isArray(logs)) {\n    node.status({ fill: \"red\", shape: \"ring\", text: \"Invalid MongoDB response\" });\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Invalid MongoDB response\",\n        data: []\n    };\n    return [msg, null];\n}\n\nfunction normMac(val) {\n    return String(val ?? \"\").trim().replace(/[:-]/g, \"\").toUpperCase();\n}\n\nfunction normUrl(val) {\n    return String(val ?? \"\").trim().replace(/\\/+$/, \"\").toLowerCase();\n}\n\nfunction parseIntervalMs(key) {\n    const MIN_MS = 60 * 1000;\n    const map = {\n        \"5min\": 5 * MIN_MS, \"5mins\": 5 * MIN_MS, \"5m\": 5 * MIN_MS,\n        \"10min\": 10 * MIN_MS, \"10mins\": 10 * MIN_MS, \"10m\": 10 * MIN_MS,\n        \"15min\": 15 * MIN_MS, \"15mins\": 15 * MIN_MS, \"15m\": 15 * MIN_MS,\n        \"30min\": 30 * MIN_MS, \"30mins\": 30 * MIN_MS, \"30m\": 30 * MIN_MS,\n        \"1hr\": 60 * MIN_MS, \"1h\": 60 * MIN_MS, \"1hour\": 60 * MIN_MS, \"60min\": 60 * MIN_MS, \"60m\": 60 * MIN_MS,\n        \"2hr\": 120 * MIN_MS, \"2h\": 120 * MIN_MS, \"2hour\": 120 * MIN_MS, \"2hours\": 120 * MIN_MS, \"120min\": 120 * MIN_MS, \"120m\": 120 * MIN_MS\n    };\n    return map[String(key || \"\").trim().toLowerCase()] || null;\n}\n\nlet roomSettings = flow.get(\"RoomSettings\");\nif (!Array.isArray(roomSettings) || roomSettings.length === 0) {\n    const globalRs = global.get(\"RoomSettings\");\n    roomSettings = (Array.isArray(globalRs) && globalRs.length > 0) ? globalRs : [];\n}\n\nif (roomSettings.length > 0 && !roomSettings[0].mac && roomSettings[0].room) {\n    const cfg = flow.get(\"Configuration\") || {};\n    const fallbackMac = cfg.endpointConfigs?.[0]?.mac || logs[0]?.mac || \"000AF67C01AC\";\n    roomSettings = [{ mac: fallbackMac, rooms: roomSettings }];\n}\n\n// Map xweb_url -> MAC จาก Configuration.endpointConfigs\nconst urlToMac = {};\nconst cfg = flow.get(\"Configuration\") || flow.get(\"Configurations\") || {};\nfor (const ep of (cfg.endpointConfigs || [])) {\n    const m = normMac(ep?.mac);\n    const h = normUrl(ep?.host);\n    if (m && h) urlToMac[h] = m;\n}\nfor (const dev of roomSettings) {\n    const m = normMac(dev?.mac);\n    if (!m) continue;\n    for (const r of (dev.rooms || [])) {\n        const urls = new Set((r.coils || []).map((c) => normUrl(c?.xweb_url || c?.url)).filter(Boolean));\n        if (urls.size === 1) {\n            const onlyUrl = Array.from(urls)[0];\n            if (!urlToMac[onlyUrl]) urlToMac[onlyUrl] = m;\n        }\n    }\n}\n\n// 1) เตรียม Sync ชื่อห้องกลับ tempReal & tempSim และ index ห้องจาก RoomSettings\nconst syncMap = {};\nconst configuredRooms = [];\n\nfor (const dev of roomSettings) {\n    const macUpper = normMac(dev?.mac);\n    if (!macUpper) continue;\n\n    for (const r of (dev.rooms || [])) {\n        const coilsCfg = Array.isArray(r.coils) ? r.coils : [];\n        const devIds = new Set();\n        const seenSyncDevs = new Set();\n\n        for (const c of coilsCfg) {\n            const devId = String(c?.dev_id ?? c?.device ?? \"\").trim();\n            if (!devId) continue;\n            devIds.add(devId);\n\n            const targetMac = urlToMac[normUrl(c?.xweb_url || c?.url)] || macUpper;\n            if (targetMac !== macUpper || seenSyncDevs.has(devId)) continue;\n            seenSyncDevs.add(devId);\n\n            const key = `${macUpper}__${devId}`;\n            if (!syncMap[key]) {\n                syncMap[key] = {\n                    mac: dev.mac,\n                    devId,\n                    room: r.room || \"\",\n                    fullName: r.fullName || \"\",\n                    group: r.group || \"\",\n                    setpoint_group: r.setpoint_group ?? c?.setpoint_group ?? \"\"\n                };\n            }\n        }\n\n        if (coilsCfg.length > 0) {\n            configuredRooms.push({\n                idx: configuredRooms.length,\n                parentMac: macUpper,\n                room: r.room || \"\",\n                fullName: r.fullName || \"\",\n                group: r.group || \"\",\n                setpoint_group: r.setpoint_group ?? \"\",\n                devIds,\n                coilsCfg\n            });\n        }\n    }\n}\n\nconst dirtyUpdates = {};\nfor (const log of logs) {\n    const macUpper = normMac(log?.mac);\n    if (!macUpper || !log.room || typeof log.room !== \"object\" || Array.isArray(log.room)) {\n        continue;\n    }\n\n    for (const [devId, roomObj] of Object.entries(log.room)) {\n        if (!roomObj || typeof roomObj !== \"object\") continue;\n        const cleanDevId = String(devId).trim();\n        const key = `${macUpper}__${cleanDevId}`;\n        const latest = syncMap[key];\n        if (!latest) continue;\n\n        const changed =\n            (roomObj.room || \"\") !== latest.room ||\n            (roomObj.fullName || \"\") !== latest.fullName ||\n            (roomObj.group || \"\") !== latest.group ||\n            (roomObj.setpoint_group ?? \"\") !== latest.setpoint_group;\n\n        if (changed) {\n            roomObj.room = latest.room;\n            roomObj.fullName = latest.fullName;\n            roomObj.group = latest.group;\n            roomObj.setpoint_group = latest.setpoint_group;\n\n            dirtyUpdates[key] = {\n                mac: log.mac,\n                devId: cleanDevId,\n                room: latest.room,\n                fullName: latest.fullName,\n                group: latest.group,\n                setpoint_group: latest.setpoint_group\n            };\n        }\n    }\n}\n\nconst TARGET_COLLECTIONS = [\"tempReal\", \"tempSim\"];\nconst updateMsgs = [];\nfor (const u of Object.values(dirtyUpdates)) {\n    for (const col of TARGET_COLLECTIONS) {\n        updateMsgs.push({\n            collection: col,\n            operation: \"updateMany\",\n            payload: [\n                {\n                    mac: u.mac,\n                    [`room.${u.devId}`]: { $exists: true }\n                },\n                {\n                    $set: {\n                        [`room.${u.devId}.room`]: u.room,\n                        [`room.${u.devId}.fullName`]: u.fullName,\n                        [`room.${u.devId}.group`]: u.group,\n                        [`room.${u.devId}.setpoint_group`]: u.setpoint_group\n                    }\n                }\n            ]\n        });\n    }\n}\n\n// 2) รวมเอกสารจากทุก MAC ในช่วงเวลาเดียวกัน และคงทุกห้อง + ครบทุก coil (ดึง cross-MAC ตาม xweb_url เมื่อมีข้อมูลใน DB)\nconst intervalMs = msg.queryMeta?.intervalMs || parseIntervalMs(msg.queryMeta?.export_interval);\nconst mergeWindowMs = intervalMs || 60 * 1000;\nconst buckets = [];\nconst bucketsByKey = new Map();\n\nfor (const log of logs) {\n    if (!log || typeof log !== \"object\") continue;\n    const macUpper = normMac(log.mac);\n    if (!macUpper) continue;\n\n    const tsMs = log.timestamp ? new Date(log.timestamp).getTime() : NaN;\n    const bucketKey = Number.isNaN(tsMs)\n        ? `raw_${buckets.length}`\n        : Math.floor(tsMs / mergeWindowMs) * mergeWindowMs;\n\n    let list = bucketsByKey.get(bucketKey);\n    if (!list) {\n        list = [];\n        bucketsByKey.set(bucketKey, list);\n    }\n\n    let bucket = list.find((b) => !b.seenMacs.has(macUpper));\n    if (!bucket) {\n        if (intervalMs && list.length > 0) {\n            bucket = list[0];\n        } else {\n            bucket = {\n                _id: log._id,\n                timestamp: log.timestamp,\n                status_acq: log.status_acq,\n                seenMacs: new Set(),\n                pointLookup: new Map(), // mac__devId__pointId -> coilObj\n                rawRooms: []\n            };\n            buckets.push(bucket);\n            list.push(bucket);\n        }\n    }\n\n    bucket.seenMacs.add(macUpper);\n    if (log.status_acq === 1) bucket.status_acq = 1;\n\n    if (log.room && typeof log.room === \"object\" && !Array.isArray(log.room)) {\n        for (const [devId, roomObj] of Object.entries(log.room)) {\n            if (!roomObj || typeof roomObj !== \"object\") continue;\n            const docCoils = Array.isArray(roomObj.coils) ? roomObj.coils : [];\n            if (docCoils.length === 0) continue;\n\n            const cleanDevId = String(devId).trim();\n            bucket.rawRooms.push({\n                macUpper,\n                devId: cleanDevId,\n                roomObj\n            });\n\n            for (const dc of docCoils) {\n                const ptId = String(dc?.pointId ?? dc?.point_id ?? dc?.point ?? \"\").trim();\n                if (!ptId) continue;\n                const lookupKey = `${macUpper}__${cleanDevId}__${ptId}`;\n                if (!bucket.pointLookup.has(lookupKey)) {\n                    bucket.pointLookup.set(lookupKey, dc);\n                }\n            }\n        }\n    }\n}\n\nfunction findMatchingConfig(macUpper, devId, roomName, emittedSet) {\n    // 1. ตรงทั้ง MAC และชื่อห้อง\n    let match = configuredRooms.find(\n        (rc) => !emittedSet.has(rc.idx) && rc.parentMac === macUpper && roomName && rc.room === roomName\n    );\n    if (match) return match;\n    // 2. ตรงทั้ง MAC และ dev_id\n    match = configuredRooms.find(\n        (rc) => !emittedSet.has(rc.idx) && rc.parentMac === macUpper && rc.devIds.has(devId)\n    );\n    return match || null;\n}\n\nfunction buildCoilsForConfig(rc, docCoils, pointLookup) {\n    const resolved = [];\n    const usedCoilNos = new Set();\n\n    for (let i = 0; i < rc.coilsCfg.length; i++) {\n        const c = rc.coilsCfg[i];\n        const devId = String(c?.dev_id ?? c?.device ?? \"\").trim();\n        const ptId = String(c?.point_id ?? c?.pointId ?? c?.point ?? \"\").trim();\n        const targetMac = urlToMac[normUrl(c?.xweb_url || c?.url)] || rc.parentMac;\n\n        const fromLookup = (devId && ptId) ? pointLookup.get(`${targetMac}__${devId}__${ptId}`) : null;\n        const fromDoc = Array.isArray(docCoils) ? (docCoils[i] || null) : null;\n        const reading = fromLookup || fromDoc;\n        if (!reading) continue;\n\n        const coilNo = c.coil_no !== undefined ? c.coil_no : (i + 1);\n        usedCoilNos.add(Number(coilNo));\n        resolved.push({\n            ...reading,\n            coil_no: coilNo\n        });\n    }\n\n    // คง coil ส่วนเกินจาก MongoDB ไว้ (ถ้ามี)\n    if (Array.isArray(docCoils)) {\n        for (const dc of docCoils) {\n            const cNo = Number(dc?.coil_no);\n            if (Number.isFinite(cNo) && !usedCoilNos.has(cNo)) {\n                usedCoilNos.add(cNo);\n                resolved.push({ ...dc });\n            }\n        }\n    }\n\n    return resolved;\n}\n\nconst foundRooms = new Set();\nconst formattedLogs = [];\n\nfor (const b of buckets) {\n    const emittedConfigured = new Set();\n    const roomArray = [];\n\n    // 1. แปลงทุกห้องที่มีใน MongoDB โดยตรงก่อน (ไม่ตัดห้องใดทิ้ง)\n    for (const rr of b.rawRooms) {\n        const rc = findMatchingConfig(rr.macUpper, rr.devId, rr.roomObj.room, emittedConfigured);\n        if (rc) {\n            emittedConfigured.add(rc.idx);\n            const coils = buildCoilsForConfig(rc, rr.roomObj.coils, b.pointLookup);\n            if (coils.length > 0) {\n                if (rc.room) foundRooms.add(rc.room);\n                roomArray.push({\n                    dev_id: rr.devId,\n                    room: rc.room || rr.roomObj.room || \"\",\n                    fullName: rc.fullName || rr.roomObj.fullName || \"\",\n                    group: rc.group || rr.roomObj.group || \"\",\n                    coils,\n                    setpoint_group: rc.setpoint_group ?? rr.roomObj.setpoint_group ?? \"\"\n                });\n                continue;\n            }\n        }\n\n        if (rr.roomObj.room) foundRooms.add(rr.roomObj.room);\n        roomArray.push({\n            dev_id: rr.devId,\n            ...rr.roomObj\n        });\n    }\n\n    // 2. ห้องใน RoomSettings ที่ยังไม่มีใน MAC แม่ของ timestamp นั้น -> ลองดึงจาก pointLookup ข้าม MAC\n    for (const rc of configuredRooms) {\n        if (emittedConfigured.has(rc.idx)) continue;\n        const coils = buildCoilsForConfig(rc, null, b.pointLookup);\n        if (coils.length === 0) continue;\n\n        emittedConfigured.add(rc.idx);\n        if (rc.room) foundRooms.add(rc.room);\n        roomArray.push({\n            dev_id: Array.from(rc.devIds).join(\",\"),\n            room: rc.room,\n            fullName: rc.fullName,\n            group: rc.group,\n            coils,\n            setpoint_group: rc.setpoint_group\n        });\n    }\n\n    if (roomArray.length === 0) continue;\n\n    // ตัด site_name และ mac ออก เหลือ _id, timestamp, status_acq, room (Array)\n    formattedLogs.push({\n        _id: b._id,\n        timestamp: b.timestamp,\n        status_acq: b.status_acq,\n        room: roomArray\n    });\n}\n\nconst roomSummary = Array.from(foundRooms).join(\", \") || \"none\";\nnode.status({\n    fill: formattedLogs.length > 0 ? \"green\" : \"yellow\",\n    shape: formattedLogs.length > 0 ? \"dot\" : \"ring\",\n    text: `${formattedLogs.length} logs | ${roomSummary.slice(0, 45)}`\n});\n\nmsg.statusCode = 200;\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\"\n};\nmsg.payload = {\n    success: true,\n    count: formattedLogs.length,\n    data: formattedLogs\n};\n\nreturn [msg, updateMsgs.length > 0 ? updateMsgs : null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 840,
+        "y": 2100,
+        "wires": [
+            [
+                "929ddf27c68c1b64",
+                "78438ef6be55337d"
+            ],
+            [
+                "6b52c74bc9ec7ad7"
+            ]
+        ]
+    },
+    {
+        "id": "6b52c74bc9ec7ad7",
+        "type": "mongodb4",
+        "z": "43d643e7c6f2c9d5",
+        "clientNode": "ad5e37d7d8e84a5a",
+        "mode": "collection",
+        "collection": "",
+        "operation": "",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "Sync Room Name (tempReal & tempSim)",
+        "x": 1120,
+        "y": 2180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "bca142676b0232b4",
+        "type": "catch",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Catch MongoDB Error",
+        "scope": [
+            "54e6b6b82538d15a"
+        ],
+        "uncaught": false,
+        "x": 640,
+        "y": 2200,
+        "wires": [
+            [
+                "10bf474272f7e0a2"
+            ]
+        ]
+    },
+    {
+        "id": "10bf474272f7e0a2",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Handle DB Error",
+        "func": "const errMsg = msg.error && msg.error.message ? msg.error.message : \"MongoDB query error\";\nnode.status({ fill: \"red\", shape: \"ring\", text: errMsg.slice(0, 50) });\nmsg.statusCode = 500;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.payload = {\n    success: false,\n    message: \"Failed to query tempReal: \" + errMsg,\n    data: []\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 840,
+        "y": 2200,
+        "wires": [
+            [
+                "929ddf27c68c1b64"
+            ]
+        ]
+    },
+    {
+        "id": "929ddf27c68c1b64",
+        "type": "http response",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "statusCode": "",
+        "headers": {
+            "Content-Type": "application/json"
+        },
+        "x": 1070,
+        "y": 2140,
+        "wires": []
+    },
+    {
+        "id": "78438ef6be55337d",
+        "type": "debug",
+        "z": "43d643e7c6f2c9d5",
+        "name": "debug 30",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1050,
+        "y": 2060,
+        "wires": []
+    },
+    {
+        "id": "82f89dcd1fe4c691",
+        "type": "debug",
+        "z": "43d643e7c6f2c9d5",
+        "name": "debug 35",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 360,
+        "y": 2080,
+        "wires": []
+    },
+    {
+        "id": "8a3d773c19fb3df6",
+        "type": "debug",
+        "z": "43d643e7c6f2c9d5",
+        "name": "debug 40",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 800,
+        "y": 2060,
+        "wires": []
+    },
+    {
         "id": "ad5e37d7d8e84a5a",
         "type": "mongodb4-client",
         "name": "",
@@ -5039,7 +5262,7 @@
         "uriTabActive": "tab-uri-simple"
     },
     {
-        "id": "b603775f4b88b71d",
+        "id": "97b11b58a4940747",
         "type": "global-config",
         "env": [],
         "modules": {

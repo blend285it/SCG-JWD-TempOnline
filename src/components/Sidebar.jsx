@@ -54,13 +54,12 @@ export default function Sidebar({
   onExportAll,
   isRefreshing,
   timeError,
-  roomTemperatures,
   telemetryError,
   telemetryLoading,
   telemetrySensorCount,
   roomEmptyMessage,
 }) {
-  const availableRoomCount = Object.values(roomTemperatures).filter(Number.isFinite).length
+  const availableRoomCount = rooms.length
   const roomsBySetpointGroup = rooms.reduce((groups, room) => {
     const group = room.setpointGroup?.trim() || 'Unassigned'
     if (!groups.has(group)) groups.set(group, [])

@@ -1,6 +1,19 @@
-import { SERIES_META } from '../data/monitoring'
-
 const DATA_ENDPOINT = import.meta.env.VITE_API_DATA_ENDPOINT || '/api/data'
+
+const COIL_COLORS = ['#2563EB', '#1E293B', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16']
+
+function getCoilMetadata(coil) {
+  const knownNames = {
+    1: 'Room Temp.1',
+    2: 'Room Temp.2',
+    3: 'Room Temp.3',
+  }
+  return {
+    id: `s${coil.coilNo}`,
+    name: coil.name || knownNames[coil.coilNo] || `Sensor ${coil.coilNo}`,
+    color: COIL_COLORS[(coil.coilNo - 1) % COIL_COLORS.length],
+  }
+}
 
 function getServerMessage(payload) {
   if (!payload || typeof payload !== 'object') return ''
@@ -20,7 +33,7 @@ function normalizeId(value) {
 }
 
 function normalizeRoomId(value) {
-  const roomId = String(value).trim().toLowerCase()
+  const roomId = String(value).trim().toLowerCase().replace(/[^a-z0-9]/g, '')
   return roomId.startsWith('room') ? roomId : `room${roomId}`
 }
 
@@ -33,11 +46,16 @@ function normalizeRecord(record, recordIndex, requestedMac) {
   if (!Number.isFinite(timestamp)) {
     throw new Error(`/api/data item ${recordIndex + 1} must include a valid timestamp.`)
   }
-  if (!isRecord(record.room)) {
-    throw new Error(`/api/data item ${recordIndex + 1} must include a room object.`)
+  const rooms = Array.isArray(record.room)
+    ? record.room.map((room, roomIndex) => [String(roomIndex), room])
+    : isRecord(record.room)
+      ? Object.entries(record.room)
+      : null
+  if (!rooms) {
+    throw new Error(`/api/data item ${recordIndex + 1} must include a room object or room array.`)
   }
 
-  return Object.entries(record.room).map(([roomKey, room]) => {
+  return rooms.map(([roomKey, room]) => {
     if (!isRecord(room) || !Array.isArray(room.coils)) {
       throw new Error(`/api/data item ${recordIndex + 1} room ${roomKey} must include a coils array.`)
     }
@@ -68,7 +86,14 @@ function normalizeRecord(record, recordIndex, requestedMac) {
           : `Coil ${coilNo}`,
         value,
         unit: typeof coil.unit === 'string' ? coil.unit : '',
-        devId: String(coil.dev_id ?? coil.device_id ?? coil.device ?? '').trim(),
+        devId: String(
+          coil.dev_id ??
+          coil.device_id ??
+          coil.device ??
+          coil.deviceId ??
+          room.dev_id ??
+          '',
+        ).trim(),
         edited: coil.edited === true,
         editedBy: typeof coil.edited_by === 'string' ? coil.edited_by : '',
         editedAt: typeof coil.edited_at === 'string' ? coil.edited_at : '',
@@ -155,8 +180,7 @@ export function buildRoomTelemetry(records, roomId, from, to, mac) {
 
   if (samples.length === 0) return null
 
-  const latestCoils = samples[samples.length - 1].coils
-    .filter((coil) => SERIES_META.some((series) => series.coil === coil.coilNo))
+  const latestCoils = [...samples[samples.length - 1].coils]
     .sort((left, right) => left.coilNo - right.coilNo)
   const coilNumbers = latestCoils.map((coil) => coil.coilNo)
   const completeSamples = samples.filter((sample) =>
@@ -166,7 +190,7 @@ export function buildRoomTelemetry(records, roomId, from, to, mac) {
   if (completeSamples.length === 0 || latestCoils.length === 0) return null
 
   const series = latestCoils.map((coil) => {
-    const metadata = SERIES_META.find((item) => item.coil === coil.coilNo)
+    const metadata = getCoilMetadata(coil)
     const pointMetadata = completeSamples.map((sample) => {
       const sampleCoil = sample.coils.find((item) => item.coilNo === coil.coilNo)
       return {

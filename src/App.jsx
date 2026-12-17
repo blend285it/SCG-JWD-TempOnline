@@ -74,7 +74,7 @@ function makeRoomKey(mac, roomId) {
 }
 
 function normalizePermissionRoomId(roomId) {
-  const normalized = String(roomId).trim().toLowerCase()
+  const normalized = String(roomId).trim().toLowerCase().replace(/[^a-z0-9]/g, '')
   return normalized.startsWith('room') ? normalized : `room${normalized}`
 }
 
@@ -753,10 +753,46 @@ export default function App() {
 
   const dashboardRooms = useMemo(() => {
     const roomsByKey = new Map()
+
+    userAvailableRooms.forEach((configuration) => {
+      const mac = String(configuration.mac ?? '').trim()
+      if (!mac) return
+
+      configuration.rooms.forEach((backendRoom) => {
+        const roomId = normalizePermissionRoomId(backendRoom.room)
+        const key = makeRoomKey(mac, roomId)
+        if (roomsByKey.has(key)) return
+
+        const definition = ROOMS.find((item) => item.id === roomId)
+        const hostConfiguration = configurations.find(
+          (item) => item.mac.trim().toUpperCase() === mac.toUpperCase(),
+        )
+        const setpointConfiguration = roomSetpointConfigurations.find(
+          (item) => item.mac.trim().toUpperCase() === mac.toUpperCase(),
+        )
+        const setpointRoom = setpointConfiguration?.rooms.find(
+          (item) => normalizePermissionRoomId(item.roomId) === roomId,
+        )
+
+        roomsByKey.set(key, {
+          ...definition,
+          id: key,
+          roomId,
+          mac,
+          host: hostConfiguration?.host || 'Host',
+          product: definition?.product || 'Cold Storage',
+          fullName: setpointRoom?.fullName || backendRoom.fullName || roomId,
+          setpointGroup: setpointRoom?.setpointGroup ?? '',
+        })
+      })
+    })
+
+    const shouldUseTelemetryFallback = roomsByKey.size === 0
     telemetryRecords.forEach((record) => {
       if (!record.mac) return
       const key = makeRoomKey(record.mac, record.roomId)
       if (roomsByKey.has(key)) return
+      if (!shouldUseTelemetryFallback) return
 
       const definition = ROOMS.find((item) => item.id === record.roomId)
       const configuration = configurations.find((item) => item.mac === record.mac)
@@ -791,7 +827,7 @@ export default function App() {
         const rightOrder = rightIndex < 0 ? Number.MAX_SAFE_INTEGER : rightIndex
         return leftOrder - rightOrder || left.host.localeCompare(right.host)
       })
-  }, [telemetryRecords, configurations, roomSetpointConfigurations])
+  }, [userAvailableRooms, telemetryRecords, configurations, roomSetpointConfigurations])
 
   const roomTelemetryById = useMemo(
     () =>
@@ -823,30 +859,12 @@ export default function App() {
     [dashboardRooms, telemetryRecords],
   )
 
-  const roomTemperatures = useMemo(
-    () =>
-      Object.fromEntries(
-        dashboardRooms.map((room) => {
-          const latest = latestTelemetryById[room.id]
-          const temperatures = latest?.series
-            .filter((series) => !series.isSetpoint)
-            .map((series) => series.values[series.values.length - 1]) ?? []
-          return [
-            room.id,
-            temperatures.length > 0 ? Math.max(...temperatures) : null,
-          ]
-        }),
-      ),
-    [dashboardRooms, latestTelemetryById],
-  )
   const availableRooms = useMemo(() => {
     if (!roomAccessReady) return []
 
     return dashboardRooms
-      .filter(
-        (room) =>
-          Number.isFinite(roomTemperatures[room.id]) &&
-          hasRoomPermission(permissionAccess.permissions, room.mac, room.roomId),
+      .filter((room) =>
+        hasRoomPermission(permissionAccess.permissions, room.mac, room.roomId),
       )
       .map((room) => ({
         ...room,
@@ -854,7 +872,6 @@ export default function App() {
       }))
   }, [
     dashboardRooms,
-    roomTemperatures,
     permissionAccess.permissions,
     roomAccessReady,
   ])
@@ -1565,7 +1582,6 @@ export default function App() {
           onExportAll={handleExportAll}
           isRefreshing={telemetryLoading}
           timeError={timeError}
-          roomTemperatures={roomTemperatures}
           telemetryError={telemetryError}
           telemetryLoading={telemetryLoading}
           telemetrySensorCount={telemetrySensorCount}

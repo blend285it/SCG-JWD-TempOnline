@@ -18,8 +18,19 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
-      port: 5173,
+      port: 4000,
       open: false,
+      watch: {
+        ignored: [
+          '**/node_modules/**',
+          '**/.git/**',
+          '**/backend/**',
+          '**/*.crdownload',
+          '**/*.crdownload/**',
+          '**/*.tmp',
+          '**/*.download',
+        ],
+      },
       proxy: createApiProxy(),
     },
     preview: {
