@@ -9,7 +9,7 @@ import {
   RefreshCw,
   Snowflake,
   Thermometer,
-  TriangleAlert,
+
   Pencil,
 } from 'lucide-react'
 import CoilCard from './CoilCard'
@@ -74,22 +74,6 @@ export default function MonitoringPanel({
       !coil.isSetpoint &&
       !/\bset[\s_-]?point\b/i.test(coil.name ?? ''),
   )
-  const setpointCoil = coils.find(
-    (coil) =>
-      coil.isSetpoint ||
-      /\bset[\s_-]?point\b/i.test(coil.name ?? ''),
-  )
-  const setpointValue =
-    setpointCoil && Number.isFinite(setpointCoil.temp)
-      ? setpointCoil.temp
-      : null
-  const over = coils.some(
-    (coil) =>
-      !coil.isSetpoint &&
-      !/\bset[\s_-]?point\b/i.test(coil.name ?? '') &&
-      (coil.temp < coilLimits[coil.index].min || coil.temp > coilLimits[coil.index].max),
-  )
-
   const choose = (action) => {
     setMenuOpen(false)
     action()
@@ -211,16 +195,6 @@ export default function MonitoringPanel({
             <Radio className="h-3 w-3 text-emerald-500" />
             Synced {data ? formatClock(new Date(data.end)) : '—'}
           </span>
-          {over && (
-            <button
-              type="button"
-              onClick={onOpenSetpoint}
-              className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.1em] text-amber-700 transition hover:bg-amber-100"
-            >
-              <TriangleAlert className="h-3 w-3" />
-              Outside range
-            </button>
-          )}
         </div>
       </div>
 
@@ -325,7 +299,6 @@ export default function MonitoringPanel({
                 key={coil.index}
                 coil={coil}
                 limits={coilLimits[coil.index]}
-                setpointValue={setpointValue}
                 defrosting={Boolean(defrosting[`${room.id}-${coil.index}`])}
               />
             ))}

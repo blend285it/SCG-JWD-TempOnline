@@ -1,6 +1,6 @@
 import { Fan, Snowflake, Target } from 'lucide-react'
 
-export default function CoilCard({ coil, limits, setpointValue, defrosting }) {
+export default function CoilCard({ coil, limits, defrosting }) {
   const isSetpoint = coil.isSetpoint
   const belowMin = !isSetpoint && coil.temp < limits.min
   const aboveMax = !isSetpoint && coil.temp > limits.max
@@ -88,16 +88,6 @@ export default function CoilCard({ coil, limits, setpointValue, defrosting }) {
               <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-sky-700">
                 <Snowflake className="h-2.5 w-2.5" />
                 Defrost
-              </span>
-            )}
-            {!isSetpoint && !defrosting && outOfRange && (
-              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-amber-700">
-                {belowMin ? 'Below min' : 'Above max'}
-              </span>
-            )}
-            {!isSetpoint && Number.isFinite(setpointValue) && (
-              <span className="ml-auto font-mono text-[8px] font-medium text-slate-400">
-                {setpointValue.toFixed(1)}°
               </span>
             )}
           </div>
