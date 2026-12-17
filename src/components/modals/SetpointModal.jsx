@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pencil, RotateCcw, Save, Search, SlidersHorizontal, X } from 'lucide-react'
 import Modal from '../Modal'
+import { SETPOINT_GROUPS } from '../../data/monitoring'
 
 function getRoomKey(room) {
   return room.id ?? room.roomId
@@ -30,19 +31,20 @@ function createRoomSetpoints(room) {
     activeGroup: room.setpointGroup,
     fullName: room.fullName,
     zone: room.zone,
-    groups: {
-      [room.setpointGroup]: Object.fromEntries(
-        room.coils.map((coil) => [
-          coil.coilNo,
-          {
-            min: coil.min,
-            max: coil.max,
-            defrostMin: coil.defrostMin,
-            defrostMax: coil.defrostMax,
-          },
-        ]),
-      ),
-    },
+    groups: Object.fromEntries(
+      SETPOINT_GROUPS.map((group) => [
+        group,
+        Object.fromEntries(
+          room.coils.map((coil) => [
+            coil.coilNo,
+            {
+              min: coil.min,
+              max: coil.max,
+            },
+          ]),
+        ),
+      ]),
+    ),
   }
 }
 
@@ -57,7 +59,6 @@ export default function SetpointModal({
   onSave,
   onSaveRoomName,
   onPersistRoom,
-  onPersistCoil,
 }) {
   const [draft, setDraft] = useState(() => copySetpoints(setpoints))
   const [editingSetpointRoomKey, setEditingSetpointRoomKey] = useState(null)
@@ -111,28 +112,24 @@ export default function SetpointModal({
     const roomId = room.roomId
     const roomKey = getRoomKey(room)
     const roomSetpoints = draft[roomKey] ?? createRoomSetpoints(room)
+    const selectedGroup = roomSetpoints.activeGroup ?? room.setpointGroup
     const limits =
-      roomSetpoints.groups[room.setpointGroup] ?? createRoomSetpoints(room).groups[room.setpointGroup]
+      roomSetpoints.groups[selectedGroup] ??
+      roomSetpoints.groups[room.setpointGroup] ??
+      createRoomSetpoints(room).groups[room.setpointGroup]
     const coils = []
 
     for (const coil of room.coils) {
       const range = limits[coil.coilNo]
       const min = Number(range?.min)
       const max = Number(range?.max)
-      const defrostMin = Number(range?.defrostMin)
-      const defrostMax = Number(range?.defrostMax)
       if (
         !range ||
         range.min === '' ||
         range.max === '' ||
-        range.defrostMin === '' ||
-        range.defrostMax === '' ||
         !Number.isFinite(min) ||
         !Number.isFinite(max) ||
-        !Number.isFinite(defrostMin) ||
-        !Number.isFinite(defrostMax) ||
-        min >= max ||
-        defrostMin >= defrostMax
+        min >= max
       ) {
         setErrors((previous) => ({
           ...previous,
@@ -144,15 +141,13 @@ export default function SetpointModal({
         coil_no: coil.coilNo,
         min_temp: min,
         max_temp: max,
-        defrost_min: defrostMin,
-        defrost_max: defrostMax,
       })
     }
 
     const payload = {
       mac: room.mac,
       room: roomId,
-      setpoint_group: room.setpointGroup,
+      setpoint_group: selectedGroup,
       coils,
     }
 
@@ -165,57 +160,6 @@ export default function SetpointModal({
       setErrors((previous) => ({
         ...previous,
         [roomKey]: saveError instanceof Error ? saveError.message : 'Unable to save room setpoints.',
-      }))
-    } finally {
-      setSavingId(null)
-    }
-  }
-
-  const saveCoil = async (room, coil) => {
-    const roomId = room.roomId
-    const roomKey = getRoomKey(room)
-    const range = draft[roomKey]?.groups?.[room.setpointGroup]?.[coil.coilNo]
-    const min = Number(range?.min)
-    const max = Number(range?.max)
-    const defrostMin = Number(range?.defrostMin)
-    const defrostMax = Number(range?.defrostMax)
-    if (
-      !range ||
-      range.min === '' ||
-      range.max === '' ||
-      range.defrostMin === '' ||
-      range.defrostMax === '' ||
-      !Number.isFinite(min) ||
-      !Number.isFinite(max) ||
-      !Number.isFinite(defrostMin) ||
-      !Number.isFinite(defrostMax) ||
-      min >= max ||
-      defrostMin >= defrostMax
-    ) {
-      setErrors((previous) => ({
-        ...previous,
-        [roomKey]: `Coil ${coil.coilNo}: each Min Temp. must be lower than its Max Temp.`,
-      }))
-      return
-    }
-
-    const payload = {
-      mac: room.mac,
-      room: roomId,
-      coil_no: coil.coilNo,
-      min_temp: min,
-      max_temp: max,
-      defrost_min: defrostMin,
-      defrost_max: defrostMax,
-    }
-    setSavingId(`coil-${roomKey}-${coil.coilNo}`)
-    try {
-      await onPersistCoil(payload)
-      setErrors((previous) => ({ ...previous, [roomKey]: '' }))
-    } catch (saveError) {
-      setErrors((previous) => ({
-        ...previous,
-        [roomKey]: saveError instanceof Error ? saveError.message : 'Unable to save coil setpoint.',
       }))
     } finally {
       setSavingId(null)
@@ -382,8 +326,11 @@ export default function SetpointModal({
             const roomId = room.roomId
             const roomKey = getRoomKey(room)
             const roomSetpoints = draft[roomKey] ?? createRoomSetpoints(room)
-            const group = room.setpointGroup
-            const limits = roomSetpoints.groups[group] ?? createRoomSetpoints(room).groups[group]
+            const group = roomSetpoints.activeGroup ?? room.setpointGroup
+            const limits =
+              roomSetpoints.groups[group] ??
+              roomSetpoints.groups[room.setpointGroup] ??
+              createRoomSetpoints(room).groups[group]
             const isEditing = editingSetpointRoomKey === roomKey
             const isEditingRoomName = editingRoomKey === roomKey
 
@@ -474,21 +421,18 @@ export default function SetpointModal({
                 </div>
 
                 <div className="min-w-0 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50">
-                  <div className="min-w-[700px]">
-                    <div className="grid grid-cols-[0.45fr_1fr_1fr_1fr_1fr_auto] gap-2 border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                  <div className="min-w-[450px]">
+                    <div className="grid grid-cols-[0.45fr_1fr_1fr] gap-2 border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
                       <span>Coil</span>
                       <span>Min Temp. °C</span>
                       <span>Max Temp. °C</span>
-                      <span>Defrost Min. °C</span>
-                      <span>Defrost Max. °C</span>
-                      <span className="w-12" aria-hidden="true" />
                     </div>
                     {room.coils.map((coil) => {
                       const range = limits[coil.coilNo]
                       return (
                         <div
                           key={coil.coilNo}
-                          className="grid grid-cols-[0.45fr_1fr_1fr_1fr_1fr_auto] items-center gap-2 border-b border-slate-100 px-2 py-1 last:border-b-0"
+                          className="grid grid-cols-[0.45fr_1fr_1fr] items-center gap-2 border-b border-slate-100 px-2 py-1 last:border-b-0"
                         >
                           <span className="text-[10px] font-semibold text-slate-700">
                             {coil.coilNo}
@@ -496,8 +440,6 @@ export default function SetpointModal({
                           {[
                             ['min', 'minimum'],
                             ['max', 'maximum'],
-                            ['defrostMin', 'defrost minimum'],
-                            ['defrostMax', 'defrost maximum'],
                           ].map(([field, label]) => (
                             <input
                               key={field}
@@ -518,21 +460,6 @@ export default function SetpointModal({
                               className="h-7 w-full rounded-md border border-slate-200 bg-white px-2 font-mono text-[10px] tabular-nums text-slate-800 outline-none transition focus:border-sky-400 focus:ring-1 focus:ring-sky-400/40 disabled:cursor-default disabled:bg-white"
                             />
                           ))}
-                          {isEditing ? (
-                            <button
-                              type="button"
-                              onClick={() => saveCoil(room, coil)}
-                              disabled={savingId !== null || savingRoomKey !== null}
-                              title={`Save Coil ${coil.coilNo} only`}
-                              aria-label={`Save ${roomId} Coil ${coil.coilNo} setpoint`}
-                              className="inline-flex h-7 w-12 items-center justify-center gap-1 rounded-md bg-sky-600 text-[9px] font-semibold text-white transition hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              <Save className="h-3 w-3" />
-                              Save
-                            </button>
-                          ) : (
-                            <span className="w-12" aria-hidden="true" />
-                          )}
                         </div>
                       )
                     })}
@@ -542,11 +469,33 @@ export default function SetpointModal({
                 <div className="flex flex-row items-center justify-center gap-2 rounded-lg bg-gradient-to-br from-sky-50 to-slate-100 p-2 sm:flex-col">
                   <div className="min-w-0 flex-1 sm:w-full">
                     <span className="mb-1 block text-[9px] font-semibold uppercase tracking-wider text-slate-500">
-                      Setpoint group
+                      Group
                     </span>
-                    <div className="flex h-8 items-center rounded-md border border-slate-300 bg-white px-2 text-[10px] font-medium text-slate-700">
-                      {group}
-                    </div>
+                    <select
+                      value={group}
+                      onChange={(event) => {
+                        const selectedGroup = event.target.value
+                        updateRoom(room, (current) => {
+                          return {
+                            ...current,
+                            activeGroup: selectedGroup,
+                            groups: {
+                              ...current.groups,
+                              [selectedGroup]:
+                                current.groups[selectedGroup] ??
+                                createRoomSetpoints(room).groups[selectedGroup],
+                            },
+                          }
+                        })
+                      }}
+                      className="h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-[10px] font-medium text-slate-700 outline-none focus:border-sky-400"
+                    >
+                      {SETPOINT_GROUPS.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   {isEditing ? (

@@ -19,7 +19,7 @@ export function parseLocalInput(value) {
 }
 
 const timeFormatter = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
+  hour: '2-digit', 
   minute: '2-digit',
 })
 

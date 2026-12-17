@@ -61,11 +61,24 @@ export default function Sidebar({
   roomEmptyMessage,
 }) {
   const availableRoomCount = Object.values(roomTemperatures).filter(Number.isFinite).length
+  const roomsBySetpointGroup = rooms.reduce((groups, room) => {
+    const group = room.setpointGroup?.trim() || 'Unassigned'
+    if (!groups.has(group)) groups.set(group, [])
+    groups.get(group).push(room)
+    return groups
+  }, new Map())
+  const sortedSetpointGroups = [...roomsBySetpointGroup.entries()].sort(([left], [right]) => {
+    if (left === 'Unassigned') return 1
+    if (right === 'Unassigned') return -1
+    const leftNumber = Number(String(left).match(/(\d+)/)?.[1] ?? Number.MAX_SAFE_INTEGER)
+    const rightNumber = Number(String(right).match(/(\d+)/)?.[1] ?? Number.MAX_SAFE_INTEGER)
+    return leftNumber - rightNumber || left.localeCompare(right)
+  })
 
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-2.5 xl:h-full xl:min-h-0 xl:w-80 xl:gap-2.5 xl:overflow-y-auto xl:pr-0.5 xl:scrollbar-none">
+    <aside className="flex w-full shrink-0 flex-col gap-2.5 xl:h-full xl:min-h-0 xl:w-80 xl:gap-2.5 xl:overflow-hidden xl:pr-0.5">
       {/* ── Welcome + cold room selector ───────────────────── */}
-      <section className="overflow-hidden rounded-xl border border-scada-border bg-scada-sidebar shadow-panel">
+      <section className="shrink-0 overflow-hidden rounded-xl border border-scada-border bg-scada-sidebar shadow-panel xl:max-h-[45vh]">
         <div className="flex items-center justify-between gap-2 border-b border-scada-border px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-500 to-blue-700 text-xs font-bold text-white ring-2 ring-sky-400/20">
@@ -91,37 +104,50 @@ export default function Sidebar({
             </h2>
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5">
-            {rooms.map((room) => {
-              const active = room.id === selectedRoomId
-              return (
-                <button
-                  key={room.id}
-                  type="button"
-                  onClick={() => onSelectRoom(room.id)}
-                  aria-pressed={active}
-                  title={room.roomId}
-                  className={`rounded-lg border px-1 py-1.5 text-[11px] font-medium transition xl:text-[10px] ${
-                    active
-                      ? 'border-sky-300 bg-sky-500 font-bold text-white shadow-md shadow-sky-500/25'
-                      : 'border-scada-border bg-scada-card text-slate-300 hover:border-sky-600/70 hover:bg-scada-border hover:text-white'
-                  }`}
+          {sortedSetpointGroups.length > 0 ? (
+            <div className="space-y-2 pb-4 xl:max-h-[calc(45vh-85px)] xl:overflow-y-auto xl:pb-6 xl:pr-1 xl:scrollbar-none">
+              {sortedSetpointGroups.map(([group, groupRooms]) => (
+                <div
+                  key={group}
+                  className="rounded-lg border border-scada-border/80 bg-scada-card/50 p-2"
                 >
-                  <span className="block whitespace-nowrap text-center">{room.roomId}</span>
-                </button>
-              )
-            })}
-            {rooms.length === 0 && (
+                  <p className="mb-1.5 text-[8px] font-semibold uppercase tracking-[0.14em] text-sky-300">
+                    {group}
+                  </p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {groupRooms.map((room) => {
+                      const active = room.id === selectedRoomId
+                      return (
+                        <button
+                          key={room.id}
+                          type="button"
+                          onClick={() => onSelectRoom(room.id)}
+                          aria-pressed={active}
+                          title={room.roomId}
+                          className={`rounded-lg border px-1 py-1.5 text-[11px] font-medium transition xl:text-[10px] ${
+                            active
+                              ? 'border-sky-300 bg-sky-500 font-bold text-white shadow-md shadow-sky-500/25'
+                              : 'border-scada-border bg-scada-card text-slate-300 hover:border-sky-600/70 hover:bg-scada-border hover:text-white'
+                          }`}
+                        >
+                          <span className="block whitespace-nowrap text-center">{room.roomId}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
               <p className="col-span-4 rounded-lg border border-scada-border bg-scada-card/60 px-2 py-3 text-center text-[10px] text-slate-400">
                 {roomEmptyMessage}
               </p>
-            )}
-          </div>
+          )}
         </div>
       </section>
 
       {/* ── Selected data + time range ─────────────────────── */}
-      <section className="flex flex-1 flex-col overflow-hidden rounded-xl border border-scada-border bg-scada-sidebar shadow-panel">
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-scada-border bg-scada-sidebar shadow-panel">
         <div className="border-b border-scada-border px-3.5 py-2.5">
           <h2 className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-300">
             <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />

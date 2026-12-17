@@ -171,18 +171,33 @@ function mergeRoomSetpoints(setpoints, configurations) {
       const key = makeRoomKey(configuration.mac, room.roomId)
       const current =
         nextSetpoints[key] ?? getDefaultRoomSetpoints(room.roomId)
-      const currentGroup = current.groups[room.setpointGroup] ?? {}
-      const apiLimits = Object.fromEntries(
-        room.coils.map((coil) => [
-          coil.coilNo,
-          {
-            min: coil.min,
-            max: coil.max,
-            defrostMin: coil.defrostMin,
-            defrostMax: coil.defrostMax,
-          },
-        ]),
-      )
+      const apiGroups = {}
+      Object.entries(room.setpointGroups ?? {}).forEach(([groupName, groupCoils]) => {
+        apiGroups[groupName] = Object.fromEntries(
+          groupCoils.map((coil) => [
+            coil.coilNo,
+            {
+              min: coil.min,
+              max: coil.max,
+              defrostMin: coil.defrostMin,
+              defrostMax: coil.defrostMax,
+            },
+          ]),
+        )
+      })
+      if (!apiGroups[room.setpointGroup]) {
+        apiGroups[room.setpointGroup] = Object.fromEntries(
+          room.coils.map((coil) => [
+            coil.coilNo,
+            {
+              min: coil.min,
+              max: coil.max,
+              defrostMin: coil.defrostMin,
+              defrostMax: coil.defrostMax,
+            },
+          ]),
+        )
+      }
 
       nextSetpoints[key] = {
         ...current,
@@ -191,7 +206,7 @@ function mergeRoomSetpoints(setpoints, configurations) {
         zone: room.zone,
         groups: {
           ...current.groups,
-          [room.setpointGroup]: { ...currentGroup, ...apiLimits },
+          ...apiGroups,
         },
       }
     })
@@ -207,15 +222,22 @@ function applySavedSetpointPayload(setpoints, payload) {
   const group = payload.setpoint_group ?? current.activeGroup
   const coils = Array.isArray(payload.coils) ? payload.coils : [payload]
   const updatedLimits = Object.fromEntries(
-    coils.map((coil) => [
-      coil.coil_no,
-      {
-        min: coil.min_temp,
-        max: coil.max_temp,
-        defrostMin: coil.defrost_min,
-        defrostMax: coil.defrost_max,
-      },
-    ]),
+    coils.map((coil) => {
+      const existing = current.groups[group]?.[coil.coil_no]
+      return [
+        coil.coil_no,
+        {
+          min: coil.min_temp,
+          max: coil.max_temp,
+          ...(existing?.defrostMin !== undefined
+            ? { defrostMin: existing.defrostMin }
+            : {}),
+          ...(existing?.defrostMax !== undefined
+            ? { defrostMax: existing.defrostMax }
+            : {}),
+        },
+      ]
+    }),
   )
 
   return {
@@ -257,8 +279,8 @@ function applySavedSetpointConfiguration(configurations, payload) {
             ...coil,
             min_temp: update.min_temp,
             max_temp: update.max_temp,
-            defrost_min: update.defrost_min,
-            defrost_max: update.defrost_max,
+            ...(update.defrost_min !== undefined ? { defrost_min: update.defrost_min } : {}),
+            ...(update.defrost_max !== undefined ? { defrost_max: update.defrost_max } : {}),
           }
         }),
       }
@@ -285,8 +307,8 @@ function applySavedSetpointConfiguration(configurations, payload) {
               ...coil,
               min: update.min_temp,
               max: update.max_temp,
-              defrostMin: update.defrost_min,
-              defrostMax: update.defrost_max,
+              ...(update.defrost_min !== undefined ? { defrostMin: update.defrost_min } : {}),
+              ...(update.defrost_max !== undefined ? { defrostMax: update.defrost_max } : {}),
             }
           }),
         }
@@ -738,6 +760,12 @@ export default function App() {
 
       const definition = ROOMS.find((item) => item.id === record.roomId)
       const configuration = configurations.find((item) => item.mac === record.mac)
+      const setpointConfiguration = roomSetpointConfigurations.find(
+        (item) => item.mac === record.mac,
+      )
+      const setpointRoom = setpointConfiguration?.rooms.find(
+        (item) => normalizePermissionRoomId(item.roomId) === normalizePermissionRoomId(record.roomId),
+      )
       roomsByKey.set(key, {
         ...definition,
         id: key,
@@ -745,19 +773,25 @@ export default function App() {
         mac: record.mac,
         host: record.host || configuration?.host || 'Host',
         product: definition?.product || 'Cold Storage',
+        setpointGroup: setpointRoom?.setpointGroup ?? '',
       })
     })
 
     const rooms = [...roomsByKey.values()]
     return rooms
       .sort((left, right) => {
+        const leftGroupMatch = String(left.setpointGroup).match(/(\d+)/)
+        const rightGroupMatch = String(right.setpointGroup).match(/(\d+)/)
+        const leftGroup = leftGroupMatch ? Number(leftGroupMatch[1]) : Number.MAX_SAFE_INTEGER
+        const rightGroup = rightGroupMatch ? Number(rightGroupMatch[1]) : Number.MAX_SAFE_INTEGER
+        if (leftGroup !== rightGroup) return leftGroup - rightGroup
         const leftIndex = ROOMS.findIndex((item) => item.id === left.roomId)
         const rightIndex = ROOMS.findIndex((item) => item.id === right.roomId)
         const leftOrder = leftIndex < 0 ? Number.MAX_SAFE_INTEGER : leftIndex
         const rightOrder = rightIndex < 0 ? Number.MAX_SAFE_INTEGER : rightIndex
         return leftOrder - rightOrder || left.host.localeCompare(right.host)
       })
-  }, [telemetryRecords, configurations])
+  }, [telemetryRecords, configurations, roomSetpointConfigurations])
 
   const roomTelemetryById = useMemo(
     () =>
@@ -1628,7 +1662,6 @@ export default function App() {
         onSave={handleSaveSetpoints}
         onSaveRoomName={handleSaveRoomName}
         onPersistRoom={handlePersistSetpoints}
-        onPersistCoil={handlePersistSetpoints}
       />
       <DefrostSettingsModal
         open={modal === 'defrostSettings'}

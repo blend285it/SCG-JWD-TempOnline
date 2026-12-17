@@ -175,8 +175,8 @@ export default function SystemLogsModal({ open, onClose, token, isAdministrator 
       open={open}
       onClose={onClose}
       icon={ScrollText}
-      title="System & Audit logs"
-      subtitle="Latest authentication, system and audit activity"
+      title="System & Edit TempLogs"
+      subtitle="Latest authentication, system and temperature edit activity"
       size="max-w-6xl"
       footer={
         <div className="flex items-center justify-between gap-3">
@@ -207,7 +207,7 @@ export default function SystemLogsModal({ open, onClose, token, isAdministrator 
                 className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[10px] normal-case text-slate-700 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
               >
                 <option value="system">System logs</option>
-                <option value="audit">Audit logs</option>
+                <option value="audit">Edit TempLogs</option>
               </select>
             </label>
 
@@ -328,14 +328,14 @@ export default function SystemLogsModal({ open, onClose, token, isAdministrator 
                 <tr>
                   <td colSpan="6" className="px-3 py-10 text-center text-[11px] text-slate-600">
                     <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-sky-600" />
-                    Loading {logSource === 'audit' ? 'audit' : 'system'} logs…
+                    Loading {logSource === 'audit' ? 'Edit TempLogs' : 'system logs'}…
                   </td>
                 </tr>
               )}
               {!loading && !error && logs.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-3 py-10 text-center text-[11px] text-slate-600">
-                    No {logSource === 'audit' ? 'audit' : 'system'} logs match the selected filters.
+                    No {logSource === 'audit' ? 'Edit TempLogs' : 'system logs'} match the selected filters.
                   </td>
                 </tr>
               )}

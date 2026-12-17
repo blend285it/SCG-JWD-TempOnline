@@ -80,7 +80,6 @@ export default function TemperatureChart({
   const [defrostHigh, setDefrostHigh] = useState('')
   const [defrostRangeCustomized, setDefrostRangeCustomized] = useState(false)
   const [useDefrost, setUseDefrost] = useState(false)
-  const [maxStep, setMaxStep] = useState('5.5')
   const [defrostJitter, setDefrostJitter] = useState('1.2')
   const [decimals, setDecimals] = useState('1')
   const [randomStatus, setRandomStatus] = useState('')
@@ -96,19 +95,11 @@ export default function TemperatureChart({
     ? simulationConfig.defrost.defrost_times.filter(Boolean)
     : []
   const pointCount = data?.times.length ?? 0
-  const hasSetpointSeries = (data?.series ?? []).some((series) => series.isSetpoint)
-
   useEffect(() => {
     if (!editableSeries.some((series) => series.id === selectedSeriesId)) {
       setSelectedSeriesId(editableSeries[0]?.id ?? '')
     }
   }, [data, editTarget, selectedSeriesId])
-
-  useEffect(() => {
-    if (!hasSetpointSeries && editTarget === 'setpoint') {
-      setEditTarget('temperature')
-    }
-  }, [hasSetpointSeries, editTarget])
 
   useEffect(() => {
     if (!data || pointCount === 0) return
@@ -135,8 +126,7 @@ export default function TemperatureChart({
     setDefrostLow(String(defrost.low))
     setDefrostHigh(String(defrost.high))
     setDefrostRangeCustomized(false)
-    setUseDefrost(simulationConfig.defrost?.enabled === true)
-    setMaxStep('5.5')
+    setUseDefrost(false)
     setDefrostJitter('1.2')
     setDecimals('1')
     setRandomStatus('')
@@ -393,7 +383,6 @@ export default function TemperatureChart({
     const parsedNormalHigh = Number(normalHigh)
     const parsedDefrostLow = Number(defrostLow)
     const parsedDefrostHigh = Number(defrostHigh)
-    const parsedMaxStep = Number(maxStep)
     const parsedDefrostJitter = Number(defrostJitter)
     const parsedDecimals = Number(decimals)
     if (
@@ -402,25 +391,23 @@ export default function TemperatureChart({
           normalHigh.trim() === '' ||
           !Number.isFinite(parsedNormalLow) ||
           !Number.isFinite(parsedNormalHigh))) ||
-      (defrostRangeCustomized &&
+      (useDefrost &&
+        defrostRangeCustomized &&
         (defrostLow.trim() === '' ||
           defrostHigh.trim() === '' ||
           !Number.isFinite(parsedDefrostLow) ||
           !Number.isFinite(parsedDefrostHigh))) ||
-      maxStep.trim() === '' ||
-      defrostJitter.trim() === '' ||
-      decimals.trim() === '' ||
-      !Number.isFinite(parsedMaxStep) ||
-      parsedMaxStep < 0 ||
-      parsedMaxStep > 250 ||
-      !Number.isFinite(parsedDefrostJitter) ||
-      parsedDefrostJitter < 0 ||
-      parsedDefrostJitter > 250 ||
-      !Number.isInteger(parsedDecimals) ||
-      parsedDecimals < 0 ||
-      parsedDecimals > 6
+      (useDefrost &&
+        (defrostJitter.trim() === '' ||
+          decimals.trim() === '' ||
+          !Number.isFinite(parsedDefrostJitter) ||
+          parsedDefrostJitter < 0 ||
+          parsedDefrostJitter > 250 ||
+          !Number.isInteger(parsedDecimals) ||
+          parsedDecimals < 0 ||
+          parsedDecimals > 6))
     ) {
-      setRandomStatus('Check the temperature ranges, MAX_STEP, DEFROST_JITTER, and DECIMALS.')
+      setRandomStatus('Check the temperature ranges, DEFROST_JITTER, and DECIMALS.')
       return
     }
 
@@ -434,11 +421,11 @@ export default function TemperatureChart({
       normalRangeOverride: normalRangeCustomized
         ? { low: parsedNormalLow, high: parsedNormalHigh }
         : null,
-      defrostRangeOverride: defrostRangeCustomized
+      defrostRangeOverride: useDefrost && defrostRangeCustomized
         ? { low: parsedDefrostLow, high: parsedDefrostHigh }
         : null,
       useDefrost,
-      maxStep: parsedMaxStep,
+      maxStep: 5.5,
       defrostJitter: parsedDefrostJitter,
       decimals: parsedDecimals,
     })
@@ -516,42 +503,9 @@ export default function TemperatureChart({
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-200 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-amber-900">
               EDIT MODE
             </span>
-            <div className="inline-flex rounded-lg border border-amber-300 bg-white p-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setEditTarget('temperature')
-                  setPointPopover(null)
-                  setSelectedRange(null)
-                }}
-                aria-pressed={editTarget === 'temperature'}
-                className={`h-6 rounded-md px-2 text-[9px] font-semibold transition ${
-                  editTarget === 'temperature'
-                    ? 'bg-amber-300 text-amber-950'
-                    : 'text-slate-600 hover:bg-amber-50'
-                }`}
-              >
-                Edit Temperature
-              </button>
-              {hasSetpointSeries && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditTarget('setpoint')
-                    setPointPopover(null)
-                    setSelectedRange(null)
-                  }}
-                  aria-pressed={editTarget === 'setpoint'}
-                  className={`h-6 rounded-md px-2 text-[9px] font-semibold transition ${
-                    editTarget === 'setpoint'
-                      ? 'bg-emerald-600 text-white'
-                      : 'text-slate-600 hover:bg-emerald-50'
-                  }`}
-                >
-                  Edit Setpoint
-                </button>
-              )}
-            </div>
+            <span className="inline-flex h-6 items-center rounded-md border border-amber-300 bg-amber-300 px-2 text-[9px] font-semibold text-amber-950">
+              Edit Temperature
+            </span>
             <label className="text-[9px] font-semibold">
               Series / Coil
               <select
@@ -704,73 +658,66 @@ export default function TemperatureChart({
                     className="ml-1 h-7 w-20 rounded border border-sky-200 bg-white px-2 font-mono text-[10px]"
                   />
                 </label>
-                <label className="text-[9px] font-semibold">
-                  Defrost Low °C
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={defrostLow}
-                    onChange={(event) => {
-                      setDefrostLow(event.target.value)
-                      setDefrostRangeCustomized(true)
-                    }}
-                    disabled={saving}
-                    className="ml-1 h-7 w-20 rounded border border-sky-200 bg-white px-2 font-mono text-[10px]"
-                  />
-                </label>
-                <label className="text-[9px] font-semibold">
-                  Defrost High °C
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={defrostHigh}
-                    onChange={(event) => {
-                      setDefrostHigh(event.target.value)
-                      setDefrostRangeCustomized(true)
-                    }}
-                    disabled={saving}
-                    className="ml-1 h-7 w-20 rounded border border-sky-200 bg-white px-2 font-mono text-[10px]"
-                  />
-                </label>
-                <label className="text-[9px] font-semibold">
-                  MAX_STEP °C
-                  <input
-                    type="number"
-                    min="0"
-                    max="250"
-                    step="0.1"
-                    value={maxStep}
-                    onChange={(event) => setMaxStep(event.target.value)}
-                    disabled={saving}
-                    className="ml-1 h-7 w-20 rounded border border-sky-200 bg-white px-2 font-mono text-[10px]"
-                  />
-                </label>
-                <label className="text-[9px] font-semibold">
-                  DEFROST_JITTER °C
-                  <input
-                    type="number"
-                    min="0"
-                    max="250"
-                    step="0.1"
-                    value={defrostJitter}
-                    onChange={(event) => setDefrostJitter(event.target.value)}
-                    disabled={saving}
-                    className="ml-1 h-7 w-20 rounded border border-sky-200 bg-white px-2 font-mono text-[10px]"
-                  />
-                </label>
-                <label className="text-[9px] font-semibold">
-                  DECIMALS
-                  <input
-                    type="number"
-                    min="0"
-                    max="6"
-                    step="1"
-                    value={decimals}
-                    onChange={(event) => setDecimals(event.target.value)}
-                    disabled={saving}
-                    className="ml-1 h-7 w-14 rounded border border-sky-200 bg-white px-2 font-mono text-[10px]"
-                  />
-                </label>
+                {useDefrost && (
+                  <>
+                    <label className="text-[9px] font-semibold">
+                      Defrost Low °C
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={defrostLow}
+                        onChange={(event) => {
+                          setDefrostLow(event.target.value)
+                          setDefrostRangeCustomized(true)
+                        }}
+                        disabled={saving}
+                        className="ml-1 h-7 w-20 rounded border border-sky-200 bg-white px-2 font-mono text-[10px]"
+                      />
+                    </label>
+                    <label className="text-[9px] font-semibold">
+                      Defrost High °C
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={defrostHigh}
+                        onChange={(event) => {
+                          setDefrostHigh(event.target.value)
+                          setDefrostRangeCustomized(true)
+                        }}
+                        disabled={saving}
+                        className="ml-1 h-7 w-20 rounded border border-sky-200 bg-white px-2 font-mono text-[10px]"
+                      />
+                    </label>
+                    <label className="text-[9px] font-semibold">
+                      DEFROST_JITTER °C
+                      <input
+                        type="number"
+                        min="0"
+                        max="250"
+                        step="0.1"
+                        value={defrostJitter}
+                        onChange={(event) => setDefrostJitter(event.target.value)}
+                        disabled={saving}
+                        className="ml-1 h-7 w-20 rounded border border-sky-200 bg-white px-2 font-mono text-[10px]"
+                      />
+                    </label>
+                  </>
+                )}
+                {useDefrost && (
+                  <label className="text-[9px] font-semibold">
+                    DECIMALS
+                    <input
+                      type="number"
+                      min="0"
+                      max="6"
+                      step="1"
+                      value={decimals}
+                      onChange={(event) => setDecimals(event.target.value)}
+                      disabled={saving}
+                      className="ml-1 h-7 w-14 rounded border border-sky-200 bg-white px-2 font-mono text-[10px]"
+                    />
+                  </label>
+                )}
                 <label className="inline-flex h-7 items-center gap-1.5 rounded border border-sky-200 bg-white px-2 text-[9px] font-semibold">
                   <input
                     type="checkbox"
@@ -791,13 +738,15 @@ export default function TemperatureChart({
                   Simulate / Re-roll
                 </button>
               </div>
-              <p className="mt-1 text-[9px] text-sky-800">
-                {simulationSettingsLoading
-                  ? 'Loading room setpoints and defrost schedule…'
-                  : simulationConfig.defrost
-                    ? `Defrost schedule: ${simulationConfig.defrost.enabled ? 'enabled' : 'disabled'} · ${simulationConfig.defrost.duration ?? 0} min · ${defrostTimes.join(', ') || 'no times'}`
-                    : 'No saved defrost schedule for this coil; normal range uses room setpoints, defrost limits, or raw temperature ±3°C.'}
-              </p>
+              {useDefrost && (
+                <p className="mt-1 text-[9px] text-sky-800">
+                  {simulationSettingsLoading
+                    ? 'Loading room setpoints and defrost schedule…'
+                    : simulationConfig.defrost
+                      ? `Defrost schedule: ${simulationConfig.defrost.enabled ? 'enabled' : 'disabled'} · ${simulationConfig.defrost.duration ?? 0} min · ${defrostTimes.join(', ') || 'no times'}`
+                      : 'No saved defrost schedule for this coil; normal range uses room setpoints, defrost limits, or raw temperature ±3°C.'}
+                </p>
+              )}
               <p
                 role={randomStatus.startsWith('Check') || randomStatus.startsWith('Select') ? 'alert' : 'status'}
                 className={`mt-1 text-[9px] ${

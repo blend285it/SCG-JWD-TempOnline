@@ -203,7 +203,7 @@
         "type": "debug",
         "z": "43d643e7c6f2c9d5",
         "name": "debug 24",
-        "active": true,
+        "active": false,
         "tosidebar": true,
         "console": false,
         "tostatus": false,
@@ -1318,7 +1318,7 @@
         "type": "function",
         "z": "43d643e7c6f2c9d5",
         "name": "Simulate Value",
-        "func": "const MAX_STEP = 5.5;\nconst DEFROST_OFFSET = 10;\nconst DEFROST_BAND = 2;\nconst DEFROST_JITTER = 1.2;\nconst DECIMALS = 1;\nconst TIMEZONE = \"Asia/Bangkok\";\n\nconst stateMap = context.get(\"simState\") || {};\nconst roomSetpoints = Array.isArray(msg.room_setpoints) ? msg.room_setpoints : [];\nconst defrostSettings = Array.isArray(flow.get(\"defrost-settings\"))\n    ? flow.get(\"defrost-settings\")\n    : [];\n\nfunction normalizeMac(val) {\n    return String(val ?? \"\").trim().toUpperCase();\n}\n\nfunction normalizeRoom(val) {\n    return String(val ?? \"\").trim().toLowerCase();\n}\n\nfunction getMinutesInTimezone(date, timeZone) {\n    try {\n        const parts = new Intl.DateTimeFormat(\"en-GB\", {\n            timeZone,\n            hour: \"2-digit\",\n            minute: \"2-digit\",\n            hour12: false\n        }).formatToParts(date);\n        const hh = Number(parts.find(p => p.type === \"hour\")?.value);\n        const mm = Number(parts.find(p => p.type === \"minute\")?.value);\n        if (Number.isFinite(hh) && Number.isFinite(mm)) {\n            return (hh % 24) * 60 + mm;\n        }\n    } catch (e) {\n        // fallback ด้านล่าง\n    }\n    return date.getHours() * 60 + date.getMinutes();\n}\n\nfunction parseTimeToMinutes(str) {\n    if (typeof str !== \"string\") return null;\n    const match = str.trim().match(/^(\\d{1,2}):(\\d{2})$/);\n    if (!match) return null;\n    const hh = Number(match[1]);\n    const mm = Number(match[2]);\n    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;\n    return hh * 60 + mm;\n}\n\nfunction getDefrostState(dfConfig, nowMinutes) {\n    if (!dfConfig || dfConfig.enabled !== true) {\n        return { active: false, progress: 0 };\n    }\n    const duration = Number(dfConfig.duration);\n    if (!Number.isFinite(duration) || duration <= 0) {\n        return { active: false, progress: 0 };\n    }\n    if (!Array.isArray(dfConfig.defrost_times)) {\n        return { active: false, progress: 0 };\n    }\n\n    for (const timeStr of dfConfig.defrost_times) {\n        const startMin = parseTimeToMinutes(timeStr);\n        if (startMin === null) continue;\n        // รองรับทั้งช่วงปกติและช่วงที่ข้ามเที่ยงคืน\n        const elapsed = (nowMinutes - startMin + 1440) % 1440;\n        if (elapsed < duration) {\n            return {\n                active: true,\n                elapsed,\n                duration,\n                progress: elapsed / duration\n            };\n        }\n    }\n    return { active: false, progress: 0 };\n}\n\n// 1. Index ค่าปกติจาก msg.room_setpoints (และ map dev_id -> ชื่อ room)\nconst spIndex = {};\nconst devRoomMap = {};\n\nfor (const dev of roomSetpoints) {\n    const mac = normalizeMac(dev?.mac);\n    if (!mac) continue;\n    for (const r of (dev.rooms || [])) {\n        const roomName = normalizeRoom(r?.room);\n        for (const c of (r?.coils || [])) {\n            const devId = String(c?.dev_id ?? c?.device ?? \"\").trim();\n            if (devId && roomName) {\n                devRoomMap[`${mac}__${devId}`] = roomName;\n            }\n            const key = `${mac}_${devId}_${c?.coil_no}`;\n            spIndex[key] = {\n                room: roomName,\n                min_temp: Number(c?.min_temp),\n                max_temp: Number(c?.max_temp),\n                defrost_min: Number(c?.defrost_min),\n                defrost_max: Number(c?.defrost_max)\n            };\n        }\n    }\n}\n\n// 2. Index ตาราง Defrost จาก flow.get(\"defrost-settings\")\nconst dfByRoomIndex = {};\nconst dfByDevIndex = {};\n\nfor (const dev of defrostSettings) {\n    const mac = normalizeMac(dev?.mac);\n    if (!mac) continue;\n    for (const r of (dev.rooms || [])) {\n        const roomName = normalizeRoom(r?.room);\n        for (const c of (r?.coils || [])) {\n            const coilNo = String(c?.coil_no ?? \"\").trim();\n            if (!coilNo) continue;\n            const entry = {\n                enabled: c.enabled === true,\n                duration: Number(c.duration),\n                defrost_times: Array.isArray(c.defrost_times) ? c.defrost_times : [],\n                min_temp: Number(c.min_temp),\n                max_temp: Number(c.max_temp)\n            };\n            if (roomName) {\n                dfByRoomIndex[`${mac}__${roomName}__${coilNo}`] = entry;\n            }\n            const devId = String(c?.dev_id ?? c?.device ?? \"\").trim();\n            if (devId) {\n                dfByDevIndex[`${mac}__${devId}__${coilNo}`] = entry;\n            }\n        }\n    }\n}\n\nconst nowDate = msg.now ? new Date(msg.now) : new Date();\nconst nowMinutes = getMinutesInTimezone(nowDate, TIMEZONE);\n\nconst sites = Array.isArray(msg.payload) ? msg.payload : [];\nlet totalSimulated = 0;\nlet activeDefrostCount = 0;\n\nfor (const site of sites) {\n    const mac = normalizeMac(site?.mac);\n    const rooms = site?.room || {};\n\n    for (const [deviceId, roomObj] of Object.entries(rooms)) {\n        const devId = String(deviceId).trim();\n        const roomName = normalizeRoom(\n            roomObj?.room ??\n            roomObj?.roomName ??\n            roomObj?.name ??\n            devRoomMap[`${mac}__${devId}`] ??\n            devId\n        );\n\n        for (const coil of (roomObj?.coils || [])) {\n            if (coil.value === null || coil.value === undefined || coil.value === \"\") {\n                continue;\n            }\n            const rawNum = Number(coil.value);\n            if (Number.isNaN(rawNum)) {\n                continue;\n            }\n\n            const coilNo = String(coil.coil_no ?? \"\").trim();\n            const spKey = `${mac}_${devId}_${coilNo}`;\n            const sp = spIndex[spKey];\n            const df =\n                dfByRoomIndex[`${mac}__${roomName}__${coilNo}`] ||\n                dfByDevIndex[`${mac}__${devId}__${coilNo}`] ||\n                dfByRoomIndex[`${mac}__${normalizeRoom(devId)}__${coilNo}`];\n\n            const stateKey = `${spKey}_${coil.pointId || \"\"}`;\n\n            const hasSpNormal = sp && Number.isFinite(sp.min_temp) && Number.isFinite(sp.max_temp);\n            const hasDfRange = df && Number.isFinite(df.min_temp) && Number.isFinite(df.max_temp);\n\n            // ช่วงอุณหภูมิปกติ\n            let normalLow = hasSpNormal\n                ? sp.min_temp\n                : (hasDfRange ? df.min_temp : rawNum - 3);\n            let normalHigh = hasSpNormal\n                ? sp.max_temp\n                : (hasDfRange ? df.max_temp : rawNum + 3);\n            if (normalLow > normalHigh) {\n                [normalLow, normalHigh] = [normalHigh, normalLow];\n            }\n\n            const defrostState = getDefrostState(df, nowMinutes);\n            const isDefrost = defrostState.active;\n\n            if (!stateMap[stateKey]) {\n                const startVal = (rawNum >= normalLow && rawNum <= normalHigh)\n                    ? rawNum\n                    : Number(((normalLow + normalHigh) / 2).toFixed(DECIMALS));\n\n                stateMap[stateKey] = {\n                    value: startVal,\n                    normalValue: startVal,\n                    isDefrost\n                };\n            }\n\n            const st = stateMap[stateKey];\n            st.isDefrost = isDefrost;\n\n            let low = normalLow;\n            let high = normalHigh;\n            let maxStepThisTick = MAX_STEP;\n\n            if (isDefrost) {\n                activeDefrostCount++;\n\n                // อ้างอิงจาก value ปกติล่าสุดก่อนเข้า Defrost แล้วบวก +10 °C (ติดลบได้)\n                const anchor = Number.isFinite(st.normalValue) ? st.normalValue : rawNum;\n                low = anchor + DEFROST_OFFSET - DEFROST_BAND;\n                high = anchor + DEFROST_OFFSET + DEFROST_BAND;\n\n                // ถ้าค่าเดิมเข้าสู่ช่วง Defrost แล้ว ให้แกว่งเบาลง\n                if (st.value >= low) {\n                    maxStepThisTick = DEFROST_JITTER;\n                }\n            }\n\n            const prev = st.value;\n            // ช่วง 75% แรกของ Defrost ดึงเป้าหมายไปค่อนทางด้านบน, 25% ท้ายค่อยผ่อนลงมาโซนล่าง\n            const targetFactor = isDefrost\n                ? (defrostState.progress < 0.75 ? 0.65 : 0.35)\n                : 0.5;\n            const targetCenter = low + (high - low) * targetFactor;\n\n            const step = (Math.random() * 2 - 1) * maxStepThisTick;\n            const pullRate = isDefrost ? 0.25 : 0.08;\n            const pull = (targetCenter - prev) * pullRate;\n\n            const clampedTarget = Math.max(low, Math.min(high, prev + step + pull));\n            const delta = Math.max(-MAX_STEP, Math.min(MAX_STEP, clampedTarget - prev));\n            const next = Number((prev + delta).toFixed(DECIMALS));\n\n            st.value = next;\n            if (!isDefrost && next >= normalLow && next <= normalHigh) {\n                st.normalValue = next;\n            }\n            coil.value = next;\n            totalSimulated++;\n        }\n    }\n}\n\ncontext.set(\"simState\", stateMap);\nnode.status({\n    fill: activeDefrostCount > 0 ? \"blue\" : \"green\",\n    shape: \"dot\",\n    text: `Sim: ${totalSimulated} coils | Defrost: ${activeDefrostCount}`\n});\nreturn msg;",
+        "func": "const MAX_STEP = 8.5;\nconst DEFROST_OFFSET = 10;\nconst DEFROST_BAND = 2;\nconst DEFROST_JITTER = 1.2;\nconst DECIMALS = 1;\nconst TIMEZONE = \"Asia/Bangkok\";\n\nconst stateMap = context.get(\"simState\") || {};\nconst roomSetpoints = Array.isArray(msg.room_setpoints) ? msg.room_setpoints : [];\nconst defrostSettings = Array.isArray(flow.get(\"defrost-settings\"))\n    ? flow.get(\"defrost-settings\")\n    : [];\n\nfunction normalizeMac(val) {\n    return String(val ?? \"\").trim().toUpperCase();\n}\n\nfunction normalizeRoom(val) {\n    return String(val ?? \"\").trim().toLowerCase();\n}\n\nfunction getMinutesInTimezone(date, timeZone) {\n    try {\n        const parts = new Intl.DateTimeFormat(\"en-GB\", {\n            timeZone,\n            hour: \"2-digit\",\n            minute: \"2-digit\",\n            hour12: false\n        }).formatToParts(date);\n        const hh = Number(parts.find(p => p.type === \"hour\")?.value);\n        const mm = Number(parts.find(p => p.type === \"minute\")?.value);\n        if (Number.isFinite(hh) && Number.isFinite(mm)) {\n            return (hh % 24) * 60 + mm;\n        }\n    } catch (e) {\n        // fallback ด้านล่าง\n    }\n    return date.getHours() * 60 + date.getMinutes();\n}\n\nfunction parseTimeToMinutes(str) {\n    if (typeof str !== \"string\") return null;\n    const match = str.trim().match(/^(\\d{1,2}):(\\d{2})$/);\n    if (!match) return null;\n    const hh = Number(match[1]);\n    const mm = Number(match[2]);\n    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;\n    return hh * 60 + mm;\n}\n\nfunction getDefrostState(dfConfig, nowMinutes) {\n    if (!dfConfig || dfConfig.enabled !== true) {\n        return { active: false, progress: 0 };\n    }\n    const duration = Number(dfConfig.duration);\n    if (!Number.isFinite(duration) || duration <= 0) {\n        return { active: false, progress: 0 };\n    }\n    if (!Array.isArray(dfConfig.defrost_times)) {\n        return { active: false, progress: 0 };\n    }\n\n    for (const timeStr of dfConfig.defrost_times) {\n        const startMin = parseTimeToMinutes(timeStr);\n        if (startMin === null) continue;\n        // รองรับทั้งช่วงปกติและช่วงที่ข้ามเที่ยงคืน\n        const elapsed = (nowMinutes - startMin + 1440) % 1440;\n        if (elapsed < duration) {\n            return {\n                active: true,\n                elapsed,\n                duration,\n                progress: elapsed / duration\n            };\n        }\n    }\n    return { active: false, progress: 0 };\n}\n\n// 1. Index ค่าปกติจาก msg.room_setpoints (และ map dev_id -> ชื่อ room)\nconst spIndex = {};\nconst devRoomMap = {};\n\nfor (const dev of roomSetpoints) {\n    const mac = normalizeMac(dev?.mac);\n    if (!mac) continue;\n    for (const r of (dev.rooms || [])) {\n        const roomName = normalizeRoom(r?.room);\n        for (const c of (r?.coils || [])) {\n            const devId = String(c?.dev_id ?? c?.device ?? \"\").trim();\n            if (devId && roomName) {\n                devRoomMap[`${mac}__${devId}`] = roomName;\n            }\n            const key = `${mac}_${devId}_${c?.coil_no}`;\n            spIndex[key] = {\n                room: roomName,\n                min_temp: Number(c?.min_temp),\n                max_temp: Number(c?.max_temp),\n                defrost_min: Number(c?.defrost_min),\n                defrost_max: Number(c?.defrost_max)\n            };\n        }\n    }\n}\n\n// 2. Index ตาราง Defrost จาก flow.get(\"defrost-settings\")\nconst dfByRoomIndex = {};\nconst dfByDevIndex = {};\n\nfor (const dev of defrostSettings) {\n    const mac = normalizeMac(dev?.mac);\n    if (!mac) continue;\n    for (const r of (dev.rooms || [])) {\n        const roomName = normalizeRoom(r?.room);\n        for (const c of (r?.coils || [])) {\n            const coilNo = String(c?.coil_no ?? \"\").trim();\n            if (!coilNo) continue;\n            const entry = {\n                enabled: c.enabled === true,\n                duration: Number(c.duration),\n                defrost_times: Array.isArray(c.defrost_times) ? c.defrost_times : [],\n                min_temp: Number(c.min_temp),\n                max_temp: Number(c.max_temp)\n            };\n            if (roomName) {\n                dfByRoomIndex[`${mac}__${roomName}__${coilNo}`] = entry;\n            }\n            const devId = String(c?.dev_id ?? c?.device ?? \"\").trim();\n            if (devId) {\n                dfByDevIndex[`${mac}__${devId}__${coilNo}`] = entry;\n            }\n        }\n    }\n}\n\nconst nowDate = msg.now ? new Date(msg.now) : new Date();\nconst nowMinutes = getMinutesInTimezone(nowDate, TIMEZONE);\n\nconst sites = Array.isArray(msg.payload) ? msg.payload : [];\nlet totalSimulated = 0;\nlet activeDefrostCount = 0;\n\nfor (const site of sites) {\n    const mac = normalizeMac(site?.mac);\n    const rooms = site?.room || {};\n\n    for (const [deviceId, roomObj] of Object.entries(rooms)) {\n        const devId = String(deviceId).trim();\n        const roomName = normalizeRoom(\n            roomObj?.room ??\n            roomObj?.roomName ??\n            roomObj?.name ??\n            devRoomMap[`${mac}__${devId}`] ??\n            devId\n        );\n\n        for (const coil of (roomObj?.coils || [])) {\n            if (coil.value === null || coil.value === undefined || coil.value === \"\") {\n                continue;\n            }\n            const rawNum = Number(coil.value);\n            if (Number.isNaN(rawNum)) {\n                continue;\n            }\n\n            const coilNo = String(coil.coil_no ?? \"\").trim();\n            const spKey = `${mac}_${devId}_${coilNo}`;\n            const sp = spIndex[spKey];\n            const df =\n                dfByRoomIndex[`${mac}__${roomName}__${coilNo}`] ||\n                dfByDevIndex[`${mac}__${devId}__${coilNo}`] ||\n                dfByRoomIndex[`${mac}__${normalizeRoom(devId)}__${coilNo}`];\n\n            const stateKey = `${spKey}_${coil.pointId || \"\"}`;\n\n            const hasSpNormal = sp && Number.isFinite(sp.min_temp) && Number.isFinite(sp.max_temp);\n            const hasDfRange = df && Number.isFinite(df.min_temp) && Number.isFinite(df.max_temp);\n\n            // ช่วงอุณหภูมิปกติ\n            let normalLow = hasSpNormal\n                ? sp.min_temp\n                : (hasDfRange ? df.min_temp : rawNum - 3);\n            let normalHigh = hasSpNormal\n                ? sp.max_temp\n                : (hasDfRange ? df.max_temp : rawNum + 3);\n            if (normalLow > normalHigh) {\n                [normalLow, normalHigh] = [normalHigh, normalLow];\n            }\n\n            const defrostState = getDefrostState(df, nowMinutes);\n            const isDefrost = defrostState.active;\n\n            if (!stateMap[stateKey]) {\n                const startVal = (rawNum >= normalLow && rawNum <= normalHigh)\n                    ? rawNum\n                    : Number(((normalLow + normalHigh) / 2).toFixed(DECIMALS));\n\n                stateMap[stateKey] = {\n                    value: startVal,\n                    normalValue: startVal,\n                    isDefrost\n                };\n            }\n\n            const st = stateMap[stateKey];\n            st.isDefrost = isDefrost;\n\n            let low = normalLow;\n            let high = normalHigh;\n            let maxStepThisTick = MAX_STEP;\n\n            if (isDefrost) {\n                activeDefrostCount++;\n\n                // อ้างอิงจาก value ปกติล่าสุดก่อนเข้า Defrost แล้วบวก +10 °C (ติดลบได้)\n                const anchor = Number.isFinite(st.normalValue) ? st.normalValue : rawNum;\n                low = anchor + DEFROST_OFFSET - DEFROST_BAND;\n                high = anchor + DEFROST_OFFSET + DEFROST_BAND;\n\n                // ถ้าค่าเดิมเข้าสู่ช่วง Defrost แล้ว ให้แกว่งเบาลง\n                if (st.value >= low) {\n                    maxStepThisTick = DEFROST_JITTER;\n                }\n            }\n\n            const prev = st.value;\n            // ช่วง 75% แรกของ Defrost ดึงเป้าหมายไปค่อนทางด้านบน, 25% ท้ายค่อยผ่อนลงมาโซนล่าง\n            const targetFactor = isDefrost\n                ? (defrostState.progress < 0.75 ? 0.65 : 0.35)\n                : 0.5;\n            const targetCenter = low + (high - low) * targetFactor;\n\n            const step = (Math.random() * 2 - 1) * maxStepThisTick;\n            const pullRate = isDefrost ? 0.25 : 0.08;\n            const pull = (targetCenter - prev) * pullRate;\n\n            const clampedTarget = Math.max(low, Math.min(high, prev + step + pull));\n            const delta = Math.max(-MAX_STEP, Math.min(MAX_STEP, clampedTarget - prev));\n            const next = Number((prev + delta).toFixed(DECIMALS));\n\n            st.value = next;\n            if (!isDefrost && next >= normalLow && next <= normalHigh) {\n                st.normalValue = next;\n            }\n            coil.value = next;\n            totalSimulated++;\n        }\n    }\n}\n\ncontext.set(\"simState\", stateMap);\nnode.status({\n    fill: activeDefrostCount > 0 ? \"blue\" : \"green\",\n    shape: \"dot\",\n    text: `Sim: ${totalSimulated} coils | Defrost: ${activeDefrostCount}`\n});\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -2573,191 +2573,6 @@
         "wires": []
     },
     {
-        "id": "de60484402d11706",
-        "type": "http in",
-        "z": "43d643e7c6f2c9d5",
-        "name": "",
-        "url": "/api/save/room_setpoints",
-        "method": "post",
-        "upload": false,
-        "skipBodyParsing": false,
-        "swaggerDoc": "",
-        "x": 210,
-        "y": 3080,
-        "wires": [
-            [
-                "fa2789eaa6185bd8"
-            ]
-        ]
-    },
-    {
-        "id": "fa2789eaa6185bd8",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "JWT Verify",
-        "func": "const authHeader = msg.req && msg.req.headers ? msg.req.headers.authorization : \"\";\n\nif (typeof authHeader !== \"string\" || !authHeader.startsWith(\"Bearer \")) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Missing or malformed Authorization header\"\n    };\n    return [null, msg];\n}\n\nconst token = authHeader.slice(7).trim().replace(/^\"+|\"+$/g, \"\");\nif (!token) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Missing Bearer token\"\n    };\n    return [null, msg];\n}\n\nconst secretKey = env.get(\"JWT\");\nif (!secretKey) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"JWT secret key is not configured\"\n    };\n    return [null, msg];\n}\n\ntry {\n    const decoded = jwt.verify(token, secretKey);\n    msg.jwt = decoded;\n    return [msg, null];\n} catch (err) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: err.message\n    };\n    return [null, msg];\n}",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [
-            {
-                "var": "jwt",
-                "module": "jsonwebtoken"
-            }
-        ],
-        "x": 430,
-        "y": 3080,
-        "wires": [
-            [
-                "3ff7d169b638bcbc"
-            ],
-            [
-                "e5560396c00db60f"
-            ]
-        ]
-    },
-    {
-        "id": "3ff7d169b638bcbc",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Prepare Read",
-        "func": "if (!msg.payload || typeof msg.payload !== \"object\") {\n    msg.statusCode = 400;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Invalid JSON request body\" };\n    return [null, msg];\n}\n\nmsg.updateBody = msg.payload;\nmsg.filename = \"/data/room_setpoints.json\";\nreturn [msg, null];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 620,
-        "y": 3040,
-        "wires": [
-            [
-                "fa48330c59b0d04b"
-            ],
-            [
-                "e5560396c00db60f"
-            ]
-        ]
-    },
-    {
-        "id": "fa48330c59b0d04b",
-        "type": "file in",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Read room_setpoints.json",
-        "filename": "filename",
-        "filenameType": "msg",
-        "format": "utf8",
-        "chunk": false,
-        "sendError": true,
-        "encoding": "none",
-        "allProps": false,
-        "x": 850,
-        "y": 3020,
-        "wires": [
-            [
-                "104671f1d3e48a4b"
-            ]
-        ]
-    },
-    {
-        "id": "104671f1d3e48a4b",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Update Setpoints",
-        "func": "let config;\ntry {\n    config = typeof msg.payload === \"string\" ? JSON.parse(msg.payload) : msg.payload;\n} catch (e) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Failed to parse config file: \" + e.message };\n    return [null, msg];\n}\n\nif (!Array.isArray(config)) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Invalid config structure\" };\n    return [null, msg];\n}\n\nconst body = msg.updateBody;\nconst ALLOWED_FIELDS = [\"min_temp\", \"max_temp\", \"defrost_min\", \"defrost_max\"];\n\nfunction sendError(statusCode, message) {\n    msg.statusCode = statusCode;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message };\n    return [null, msg];\n}\n\nfunction applyCoilPatch(targetCoil, patch) {\n    for (const field of ALLOWED_FIELDS) {\n        if (patch[field] !== undefined && patch[field] !== null && patch[field] !== \"\") {\n            const num = Number(patch[field]);\n            if (Number.isNaN(num)) {\n                return `Invalid number for '${field}' on coil ${targetCoil.coil_no}`;\n            }\n            targetCoil[field] = num;\n        }\n    }\n    if (targetCoil.min_temp > targetCoil.max_temp) {\n        return `Coil ${targetCoil.coil_no}: min_temp (${targetCoil.min_temp}) must be <= max_temp (${targetCoil.max_temp})`;\n    }\n    if (targetCoil.defrost_min > targetCoil.defrost_max) {\n        return `Coil ${targetCoil.coil_no}: defrost_min (${targetCoil.defrost_min}) must be <= defrost_max (${targetCoil.defrost_max})`;\n    }\n    return null;\n}\n\nconst targetMac = body.mac;\nconst targetRoom = body.room;\nconst oldRoom = body.old_room || body.previous_room;\nconst hintDevId = body.dev_id || (Array.isArray(body.coils) && body.coils[0] ? body.coils[0].dev_id : undefined);\n\nif (!targetRoom) {\n    return sendError(400, \"Missing 'room' in request body\");\n}\n\nlet updatedRoom = null;\n\nfor (const device of config) {\n    if (targetMac && device.mac !== targetMac) continue;\n    const rooms = device.rooms || [];\n\n    // 1. หาจากชื่อ room ปัจจุบัน\n    let roomObj = rooms.find((r) => r.room === targetRoom);\n\n    // 2. Fallback: หาจาก old_room หรือ dev_id กรณีเพิ่งเปลี่ยนชื่อห้อง\n    if (!roomObj && oldRoom) {\n        roomObj = rooms.find((r) => r.room === oldRoom);\n    }\n    if (!roomObj && hintDevId !== undefined) {\n        roomObj = rooms.find((r) => (r.coils || []).some((c) => String(c.dev_id ?? c.device) === String(hintDevId)));\n    }\n    if (!roomObj) continue;\n\n    // อัปเดตชื่อ room ให้ตรงกับชื่อใหม่หากมีการเปลี่ยนชื่อ\n    roomObj.room = targetRoom;\n\n    if (body.setpoint_group !== undefined) {\n        roomObj.setpoint_group = String(body.setpoint_group);\n    }\n\n    if (Array.isArray(body.coils)) {\n        for (const patch of body.coils) {\n            const coilObj = (roomObj.coils || []).find((c) => Number(c.coil_no) === Number(patch.coil_no));\n            if (!coilObj) {\n                return sendError(404, `Coil ${patch.coil_no} not found in ${device.mac} / ${targetRoom}`);\n            }\n            const err = applyCoilPatch(coilObj, patch);\n            if (err) return sendError(400, err);\n        }\n    } else if (body.coil_no !== undefined) {\n        const coilObj = (roomObj.coils || []).find((c) => Number(c.coil_no) === Number(body.coil_no));\n        if (!coilObj) {\n            return sendError(404, `Coil ${body.coil_no} not found in ${device.mac} / ${targetRoom}`);\n        }\n        const err = applyCoilPatch(coilObj, body);\n        if (err) return sendError(400, err);\n    }\n\n    updatedRoom = { mac: device.mac, ...roomObj };\n    break;\n}\n\nif (!updatedRoom) {\n    return sendError(404, `Room '${targetRoom}'${targetMac ? ` (mac: ${targetMac})` : \"\"} not found`);\n}\n\nmsg.updatedResult = updatedRoom;\nmsg.filename = \"/data/room_setpoints.json\";\nmsg.payload = JSON.stringify(config, null, 2);\n\nreturn [msg, null];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1070,
-        "y": 3020,
-        "wires": [
-            [
-                "c4b0a4ce2954b0c8"
-            ],
-            [
-                "e5560396c00db60f"
-            ]
-        ]
-    },
-    {
-        "id": "c4b0a4ce2954b0c8",
-        "type": "file",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Write room_setpoints.json",
-        "filename": "filename",
-        "filenameType": "msg",
-        "appendNewline": false,
-        "createDir": true,
-        "overwriteFile": "true",
-        "encoding": "utf8",
-        "x": 1310,
-        "y": 3020,
-        "wires": [
-            [
-                "c0c62614654c70b1",
-                "80d7832bfce8547f"
-            ]
-        ]
-    },
-    {
-        "id": "c0c62614654c70b1",
-        "type": "function",
-        "z": "43d643e7c6f2c9d5",
-        "name": "response",
-        "func": "const headers = msg.req && msg.req.headers ? msg.req.headers : {};\nconst ip = headers[\"cf-connecting-ip\"] || String(headers[\"x-forwarded-for\"] || \"\").split(\",\")[0].trim() || (msg.req && msg.req.ip) || \"\";\nconst r = msg.updatedResult || {};\nconst target = r.mac ? `${r.mac} / ${r.room || \"\"}` : (r.room || \"\");\n\nconst logMsg = {\n    payload: {\n        timestamp: new Date(),\n        category: \"SETPOINT\",\n        action: \"ROOM_SETPOINTS_SAVE\",\n        status: \"success\",\n        username: msg.jwt?.username || \"\",\n        name: msg.jwt?.name || \"\",\n        level: msg.jwt?.level || \"\",\n        method: msg.req?.method || \"POST\",\n        endpoint: msg.req?.originalUrl || msg.req?.url || \"/api/save/room_setpoints\",\n        target,\n        ip,\n        user_agent: String(headers[\"user-agent\"] || \"\").slice(0, 200),\n        message: `บันทึก Setpoint ห้อง ${target}`,\n        details: {\n            mac: r.mac || \"\",\n            room: r.room || \"\",\n            setpoint_group: r.setpoint_group || \"\",\n            coils_count: Array.isArray(r.coils) ? r.coils.length : 0\n        }\n    }\n};\n\nmsg.statusCode = 200;\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\"\n};\nmsg.payload = {\n    success: true,\n    message: \"Room setpoints updated\",\n    data: msg.updatedResult\n};\nreturn [msg, logMsg];",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1520,
-        "y": 3020,
-        "wires": [
-            [
-                "e5560396c00db60f"
-            ],
-            [
-                "4b6f7b193b47bc6e"
-            ]
-        ]
-    },
-    {
-        "id": "e5560396c00db60f",
-        "type": "http response",
-        "z": "43d643e7c6f2c9d5",
-        "name": "",
-        "statusCode": "",
-        "headers": {
-            "Content-Type": "application/json"
-        },
-        "x": 970,
-        "y": 3100,
-        "wires": []
-    },
-    {
-        "id": "80d7832bfce8547f",
-        "type": "debug",
-        "z": "43d643e7c6f2c9d5",
-        "name": "POST Output",
-        "active": false,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "true",
-        "targetType": "full",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1520,
-        "y": 2980,
-        "wires": []
-    },
-    {
         "id": "59a4dfbaa3e7453d",
         "type": "http in",
         "z": "43d643e7c6f2c9d5",
@@ -2771,7 +2586,8 @@
         "y": 3260,
         "wires": [
             [
-                "530d8a3716bf9e2d"
+                "530d8a3716bf9e2d",
+                "92cb3a324aa1119b"
             ]
         ]
     },
@@ -3092,7 +2908,7 @@
         "type": "function",
         "z": "43d643e7c6f2c9d5",
         "name": "response",
-        "func": "const logs = msg.payload;\nif (!Array.isArray(logs)) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Invalid MongoDB response\",\n        data: []\n    };\n    return [msg, null];\n}\n\nconst roomSettings = Array.isArray(flow.get(\"RoomSettings\")) ? flow.get(\"RoomSettings\") : [];\nconst latestRoomMap = {};\n\nfor (const dev of roomSettings) {\n    const macUpper = String(dev.mac || \"\").trim().toUpperCase();\n    for (const r of (dev.rooms || [])) {\n        for (const c of (r.coils || [])) {\n            const devId = String(c.dev_id ?? c.device ?? \"\").trim();\n            if (!macUpper || !devId) continue;\n            latestRoomMap[`${macUpper}__${devId}`] = {\n                mac: dev.mac,\n                devId,\n                room: r.room || \"\",\n                fullName: r.fullName || \"\",\n                group: r.group || \"\"\n            };\n        }\n    }\n}\n\nconst dirtyUpdates = {};\n\nfor (const log of logs) {\n    const macUpper = String(log.mac || \"\").trim().toUpperCase();\n    if (!macUpper || !log.room || typeof log.room !== \"object\" || Array.isArray(log.room)) {\n        continue;\n    }\n\n    for (const [devId, roomObj] of Object.entries(log.room)) {\n        if (!roomObj || typeof roomObj !== \"object\") continue;\n        const key = `${macUpper}__${String(devId).trim()}`;\n        const latest = latestRoomMap[key];\n        if (!latest) continue;\n\n        const changed =\n            roomObj.room !== latest.room ||\n            roomObj.fullName !== latest.fullName ||\n            roomObj.group !== latest.group;\n\n        if (changed) {\n            roomObj.room = latest.room;\n            roomObj.fullName = latest.fullName;\n            roomObj.group = latest.group;\n            dirtyUpdates[key] = {\n                mac: log.mac,\n                devId: String(devId).trim(),\n                room: latest.room,\n                fullName: latest.fullName,\n                group: latest.group\n            };\n        }\n    }\n}\n\nconst TARGET_COLLECTIONS = [\"tempReal\", \"tempSim\"];\nconst updateMsgs = [];\n\nfor (const u of Object.values(dirtyUpdates)) {\n    for (const col of TARGET_COLLECTIONS) {\n        updateMsgs.push({\n            collection: col,\n            operation: \"updateMany\",\n            payload: [\n                {\n                    mac: u.mac,\n                    [`room.${u.devId}`]: { $exists: true }\n                },\n                {\n                    $set: {\n                        [`room.${u.devId}.room`]: u.room,\n                        [`room.${u.devId}.fullName`]: u.fullName,\n                        [`room.${u.devId}.group`]: u.group\n                    }\n                }\n            ]\n        });\n    }\n}\n\nmsg.statusCode = 200;\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\"\n};\nmsg.payload = {\n    success: true,\n    count: logs.length,\n    data: logs\n};\n\nreturn [msg, updateMsgs.length > 0 ? updateMsgs : null];",
+        "func": "const logs = msg.payload;\nif (!Array.isArray(logs)) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Invalid MongoDB response\",\n        data: []\n    };\n    return [msg, null];\n}\n\nconst roomSettings = Array.isArray(flow.get(\"RoomSettings\")) ? flow.get(\"RoomSettings\") : [];\nconst latestRoomMap = {};\n\nfor (const dev of roomSettings) {\n    const macUpper = String(dev.mac || \"\").trim().toUpperCase();\n    for (const r of (dev.rooms || [])) {\n        for (const c of (r.coils || [])) {\n            const devId = String(c.dev_id ?? c.device ?? \"\").trim();\n            if (!macUpper || !devId) continue;\n            latestRoomMap[`${macUpper}__${devId}`] = {\n                mac: dev.mac,\n                devId,\n                room: r.room || \"\",\n                fullName: r.fullName || \"\",\n                group: r.group || \"\",\n                setpoint_group: r.setpoint_group ?? c.setpoint_group ?? \"\"\n            };\n        }\n    }\n}\n\nconst dirtyUpdates = {};\n\nfor (const log of logs) {\n    const macUpper = String(log.mac || \"\").trim().toUpperCase();\n    if (!macUpper || !log.room || typeof log.room !== \"object\" || Array.isArray(log.room)) {\n        continue;\n    }\n\n    for (const [devId, roomObj] of Object.entries(log.room)) {\n        if (!roomObj || typeof roomObj !== \"object\") continue;\n        const key = `${macUpper}__${String(devId).trim()}`;\n        const latest = latestRoomMap[key];\n        if (!latest) continue;\n\n        const changed =\n            roomObj.room !== latest.room ||\n            roomObj.fullName !== latest.fullName ||\n            roomObj.group !== latest.group ||\n            roomObj.setpoint_group !== latest.setpoint_group;\n\n        if (changed) {\n            roomObj.room = latest.room;\n            roomObj.fullName = latest.fullName;\n            roomObj.group = latest.group;\n            roomObj.setpoint_group = latest.setpoint_group;\n            dirtyUpdates[key] = {\n                mac: log.mac,\n                devId: String(devId).trim(),\n                room: latest.room,\n                fullName: latest.fullName,\n                group: latest.group,\n                setpoint_group: latest.setpoint_group\n            };\n        }\n    }\n}\n\nconst TARGET_COLLECTIONS = [\"tempReal\", \"tempSim\"];\nconst updateMsgs = [];\n\nfor (const u of Object.values(dirtyUpdates)) {\n    for (const col of TARGET_COLLECTIONS) {\n        updateMsgs.push({\n            collection: col,\n            operation: \"updateMany\",\n            payload: [\n                {\n                    mac: u.mac,\n                    [`room.${u.devId}`]: { $exists: true }\n                },\n                {\n                    $set: {\n                        [`room.${u.devId}.room`]: u.room,\n                        [`room.${u.devId}.fullName`]: u.fullName,\n                        [`room.${u.devId}.group`]: u.group,\n                        [`room.${u.devId}.setpoint_group`]: u.setpoint_group\n                    }\n                }\n            ]\n        });\n    }\n}\n\nmsg.statusCode = 200;\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\"\n};\nmsg.payload = {\n    success: true,\n    count: logs.length,\n    data: logs\n};\n\nreturn [msg, updateMsgs.length > 0 ? updateMsgs : null];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -3147,7 +2963,7 @@
         "type": "debug",
         "z": "43d643e7c6f2c9d5",
         "name": "debug 30",
-        "active": false,
+        "active": true,
         "tosidebar": true,
         "console": false,
         "tostatus": false,
@@ -3252,7 +3068,7 @@
         "type": "function",
         "z": "43d643e7c6f2c9d5",
         "name": "response",
-        "func": "const logs = msg.payload;\nif (!Array.isArray(logs)) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Invalid MongoDB response\",\n        data: []\n    };\n    return [msg, null];\n}\n\nconst roomSettings = Array.isArray(flow.get(\"RoomSettings\")) ? flow.get(\"RoomSettings\") : [];\nconst latestRoomMap = {};\n\nfor (const dev of roomSettings) {\n    const macUpper = String(dev.mac || \"\").trim().toUpperCase();\n    for (const r of (dev.rooms || [])) {\n        for (const c of (r.coils || [])) {\n            const devId = String(c.dev_id ?? c.device ?? \"\").trim();\n            if (!macUpper || !devId) continue;\n            latestRoomMap[`${macUpper}__${devId}`] = {\n                mac: dev.mac,\n                devId,\n                room: r.room || \"\",\n                fullName: r.fullName || \"\",\n                group: r.group || \"\"\n            };\n        }\n    }\n}\n\nconst dirtyUpdates = {};\n\nfor (const log of logs) {\n    const macUpper = String(log.mac || \"\").trim().toUpperCase();\n    if (!macUpper || !log.room || typeof log.room !== \"object\" || Array.isArray(log.room)) {\n        continue;\n    }\n\n    for (const [devId, roomObj] of Object.entries(log.room)) {\n        if (!roomObj || typeof roomObj !== \"object\") continue;\n        const key = `${macUpper}__${String(devId).trim()}`;\n        const latest = latestRoomMap[key];\n        if (!latest) continue;\n\n        const changed =\n            roomObj.room !== latest.room ||\n            roomObj.fullName !== latest.fullName ||\n            roomObj.group !== latest.group;\n\n        if (changed) {\n            roomObj.room = latest.room;\n            roomObj.fullName = latest.fullName;\n            roomObj.group = latest.group;\n            dirtyUpdates[key] = {\n                mac: log.mac,\n                devId: String(devId).trim(),\n                room: latest.room,\n                fullName: latest.fullName,\n                group: latest.group\n            };\n        }\n    }\n}\n\nconst TARGET_COLLECTIONS = [\"tempReal\", \"tempSim\"];\nconst updateMsgs = [];\n\nfor (const u of Object.values(dirtyUpdates)) {\n    for (const col of TARGET_COLLECTIONS) {\n        updateMsgs.push({\n            collection: col,\n            operation: \"updateMany\",\n            payload: [\n                {\n                    mac: u.mac,\n                    [`room.${u.devId}`]: { $exists: true }\n                },\n                {\n                    $set: {\n                        [`room.${u.devId}.room`]: u.room,\n                        [`room.${u.devId}.fullName`]: u.fullName,\n                        [`room.${u.devId}.group`]: u.group\n                    }\n                }\n            ]\n        });\n    }\n}\n\nmsg.statusCode = 200;\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\"\n};\nmsg.payload = {\n    success: true,\n    count: logs.length,\n    data: logs\n};\n\nreturn [msg, updateMsgs.length > 0 ? updateMsgs : null];",
+        "func": "const logs = msg.payload;\nif (!Array.isArray(logs)) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = {\n        success: false,\n        message: \"Invalid MongoDB response\",\n        data: []\n    };\n    return [msg, null];\n}\n\nconst roomSettings = Array.isArray(flow.get(\"RoomSettings\")) ? flow.get(\"RoomSettings\") : [];\nconst latestRoomMap = {};\n\nfor (const dev of roomSettings) {\n    const macUpper = String(dev.mac || \"\").trim().toUpperCase();\n    for (const r of (dev.rooms || [])) {\n        for (const c of (r.coils || [])) {\n            const devId = String(c.dev_id ?? c.device ?? \"\").trim();\n            if (!macUpper || !devId) continue;\n            latestRoomMap[`${macUpper}__${devId}`] = {\n                mac: dev.mac,\n                devId,\n                room: r.room || \"\",\n                fullName: r.fullName || \"\",\n                group: r.group || \"\",\n                setpoint_group: r.setpoint_group ?? c.setpoint_group ?? \"\"\n            };\n        }\n    }\n}\n\nconst dirtyUpdates = {};\n\nfor (const log of logs) {\n    const macUpper = String(log.mac || \"\").trim().toUpperCase();\n    if (!macUpper || !log.room || typeof log.room !== \"object\" || Array.isArray(log.room)) {\n        continue;\n    }\n\n    for (const [devId, roomObj] of Object.entries(log.room)) {\n        if (!roomObj || typeof roomObj !== \"object\") continue;\n        const key = `${macUpper}__${String(devId).trim()}`;\n        const latest = latestRoomMap[key];\n        if (!latest) continue;\n\n        const changed =\n            roomObj.room !== latest.room ||\n            roomObj.fullName !== latest.fullName ||\n            roomObj.group !== latest.group ||\n            roomObj.setpoint_group !== latest.setpoint_group;\n\n        if (changed) {\n            roomObj.room = latest.room;\n            roomObj.fullName = latest.fullName;\n            roomObj.group = latest.group;\n            roomObj.setpoint_group = latest.setpoint_group;\n            dirtyUpdates[key] = {\n                mac: log.mac,\n                devId: String(devId).trim(),\n                room: latest.room,\n                fullName: latest.fullName,\n                group: latest.group,\n                setpoint_group: latest.setpoint_group\n            };\n        }\n    }\n}\n\nconst TARGET_COLLECTIONS = [\"tempReal\", \"tempSim\"];\nconst updateMsgs = [];\n\nfor (const u of Object.values(dirtyUpdates)) {\n    for (const col of TARGET_COLLECTIONS) {\n        updateMsgs.push({\n            collection: col,\n            operation: \"updateMany\",\n            payload: [\n                {\n                    mac: u.mac,\n                    [`room.${u.devId}`]: { $exists: true }\n                },\n                {\n                    $set: {\n                        [`room.${u.devId}.room`]: u.room,\n                        [`room.${u.devId}.fullName`]: u.fullName,\n                        [`room.${u.devId}.group`]: u.group,\n                        [`room.${u.devId}.setpoint_group`]: u.setpoint_group\n                    }\n                }\n            ]\n        });\n    }\n}\n\nmsg.statusCode = 200;\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\"\n};\nmsg.payload = {\n    success: true,\n    count: logs.length,\n    data: logs\n};\n\nreturn [msg, updateMsgs.length > 0 ? updateMsgs : null];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -4252,7 +4068,8 @@
             "cb4a5b6922798a3a",
             "4b6f7b193b47bc6e",
             "51cfd295e5be0531",
-            "29433365edd052ab"
+            "29433365edd052ab",
+            "9eeb50e2f261939c"
         ],
         "x": 135,
         "y": 4100,
@@ -4629,19 +4446,6 @@
         "wires": []
     },
     {
-        "id": "4b6f7b193b47bc6e",
-        "type": "link out",
-        "z": "43d643e7c6f2c9d5",
-        "name": "Send to SystemLogs",
-        "mode": "link",
-        "links": [
-            "1bbf9666f3bc9ca6"
-        ],
-        "x": 1605,
-        "y": 3060,
-        "wires": []
-    },
-    {
         "id": "51cfd295e5be0531",
         "type": "link out",
         "z": "43d643e7c6f2c9d5",
@@ -4924,7 +4728,7 @@
         "type": "debug",
         "z": "43d643e7c6f2c9d5",
         "name": "debug 38",
-        "active": true,
+        "active": false,
         "tosidebar": true,
         "console": false,
         "tostatus": false,
@@ -4934,6 +4738,280 @@
         "statusType": "auto",
         "x": 1250,
         "y": 4480,
+        "wires": []
+    },
+    {
+        "id": "92cb3a324aa1119b",
+        "type": "debug",
+        "z": "43d643e7c6f2c9d5",
+        "name": "debug 37",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 420,
+        "y": 3200,
+        "wires": []
+    },
+    {
+        "id": "de60484402d11706",
+        "type": "http in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "url": "/api/save/room_setpoints",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 210,
+        "y": 3080,
+        "wires": [
+            [
+                "fa2789eaa6185bd8",
+                "c113d6c8fa7c465a"
+            ]
+        ]
+    },
+    {
+        "id": "fa2789eaa6185bd8",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "JWT Verify",
+        "func": "const headers = msg.req && msg.req.headers ? msg.req.headers : {};\nconst authHeader = headers.authorization || headers.Authorization || \"\";\n\nif (typeof authHeader !== \"string\") {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing or malformed Authorization header\" };\n    return [null, msg];\n}\n\nconst match = authHeader.trim().match(/^Bearer\\s+(.+)$/i);\nif (!match) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing or malformed Authorization header\" };\n    return [null, msg];\n}\n\nconst token = match[1].trim().replace(/^\"+|\"+$/g, \"\");\nif (!token) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing Bearer token\" };\n    return [null, msg];\n}\n\nconst secretKey = env.get(\"JWT\");\nif (!secretKey) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"JWT secret key is not configured\" };\n    return [null, msg];\n}\n\ntry {\n    const decoded = jwt.verify(token, secretKey);\n    if (String(decoded?.level || \"\").trim().toLowerCase() !== \"administrator\") {\n        msg.statusCode = 403;\n        msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n        msg.payload = { success: false, message: \"Forbidden: Administrator access required\" };\n        return [null, msg];\n    }\n    msg.jwt = decoded;\n    return [msg, null];\n} catch (err) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: err.message };\n    return [null, msg];\n}",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "jwt",
+                "module": "jsonwebtoken"
+            }
+        ],
+        "x": 430,
+        "y": 3080,
+        "wires": [
+            [
+                "3ff7d169b638bcbc"
+            ],
+            [
+                "e5560396c00db60f"
+            ]
+        ]
+    },
+    {
+        "id": "3ff7d169b638bcbc",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Prepare Read",
+        "func": "function sendError(statusCode, message) {\n    msg.statusCode = statusCode;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message };\n    return [null, msg];\n}\n\nconst body = (msg.payload && typeof msg.payload === \"object\" && !Array.isArray(msg.payload))\n    ? msg.payload\n    : (msg.req && typeof msg.req.body === \"object\" && !Array.isArray(msg.req.body) ? msg.req.body : null);\n\nif (!body) {\n    return sendError(400, \"Invalid JSON request body\");\n}\n\nif (!String(body.room || \"\").trim()) {\n    return sendError(400, \"Missing 'room' in request body\");\n}\n\nif (body.coils !== undefined && !Array.isArray(body.coils)) {\n    return sendError(400, \"'coils' must be an array\");\n}\n\nmsg.updateBody = body;\nmsg.filename = \"/data/room_setpoints.json\";\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 620,
+        "y": 3040,
+        "wires": [
+            [
+                "fa48330c59b0d04b"
+            ],
+            [
+                "e5560396c00db60f"
+            ]
+        ]
+    },
+    {
+        "id": "fa48330c59b0d04b",
+        "type": "file in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Read room_setpoints.json",
+        "filename": "filename",
+        "filenameType": "msg",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": true,
+        "encoding": "none",
+        "allProps": false,
+        "x": 850,
+        "y": 3020,
+        "wires": [
+            [
+                "104671f1d3e48a4b"
+            ]
+        ]
+    },
+    {
+        "id": "104671f1d3e48a4b",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Update Setpoints",
+        "func": "function sendError(statusCode, message) {\n    msg.statusCode = statusCode;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message };\n    return [null, msg];\n}\n\nfunction parseStrictNumber(val) {\n    if (val === undefined || val === null || typeof val === \"boolean\") return null;\n    if (typeof val === \"string\" && val.trim() === \"\") return null;\n    const num = Number(val);\n    return Number.isFinite(num) ? num : null;\n}\n\nfunction isProvided(val) {\n    if (val === undefined || val === null) return false;\n    if (typeof val === \"string\" && val.trim() === \"\") return false;\n    return true;\n}\n\nlet config;\ntry {\n    config = typeof msg.payload === \"string\" ? JSON.parse(msg.payload) : msg.payload;\n} catch (e) {\n    return sendError(500, \"Failed to parse config file: \" + e.message);\n}\n\nif (!Array.isArray(config)) {\n    return sendError(500, \"Invalid config structure\");\n}\n\nconst body = msg.updateBody || {};\nconst ALLOWED_FIELDS = [\"min_temp\", \"max_temp\", \"defrost_min\", \"defrost_max\"];\n\nconst targetMac = body.mac !== undefined && body.mac !== null\n    ? String(body.mac).trim().toUpperCase()\n    : \"\";\nconst targetRoom = String(body.room || \"\").trim();\nconst oldRoom = String(body.old_room || body.previous_room || \"\").trim();\nconst hintDevId = body.dev_id ?? (Array.isArray(body.coils) && body.coils[0] ? body.coils[0].dev_id : undefined);\n\nif (!targetRoom) {\n    return sendError(400, \"Missing 'room' in request body\");\n}\n\nlet targetDevice = null;\nlet targetRoomObj = null;\n\nfor (const device of config) {\n    if (!device || typeof device !== \"object\") continue;\n    const devMac = String(device.mac || \"\").trim().toUpperCase();\n    if (targetMac && devMac !== targetMac) continue;\n\n    const rooms = Array.isArray(device.rooms) ? device.rooms : [];\n\n    let roomObj = rooms.find((r) => String(r?.room || \"\").trim() === targetRoom);\n    if (!roomObj && oldRoom) {\n        roomObj = rooms.find((r) => String(r?.room || \"\").trim() === oldRoom);\n    }\n    if (!roomObj && hintDevId !== undefined && hintDevId !== null && String(hintDevId).trim() !== \"\") {\n        roomObj = rooms.find((r) => (r.coils || []).some((c) => String(c.dev_id ?? c.device) === String(hintDevId).trim()));\n    }\n    if (!roomObj) continue;\n\n    targetDevice = device;\n    targetRoomObj = roomObj;\n    break;\n}\n\nif (!targetRoomObj || !targetDevice) {\n    return sendError(404, `Room '${targetRoom}'${targetMac ? ` (mac: ${targetMac})` : \"\"} not found`);\n}\n\n// เตรียมรายการ patch และ validate ให้ผ่านทั้งหมดก่อนลงมือแก้ข้อมูลจริง\nconst patches = Array.isArray(body.coils)\n    ? body.coils\n    : (body.coil_no !== undefined ? [body] : []);\n\nconst validatedUpdates = [];\nconst seenCoilNos = new Set();\nconst roomCoils = Array.isArray(targetRoomObj.coils) ? targetRoomObj.coils : [];\n\nfor (const patch of patches) {\n    if (!patch || typeof patch !== \"object\") {\n        return sendError(400, \"Each coil entry must be an object\");\n    }\n    const coilNo = parseStrictNumber(patch.coil_no);\n    if (coilNo === null) {\n        return sendError(400, \"Invalid or missing 'coil_no'\");\n    }\n    if (seenCoilNos.has(coilNo)) {\n        return sendError(400, `Duplicate coil_no ${coilNo} in request`);\n    }\n    seenCoilNos.add(coilNo);\n\n    const coilObj = roomCoils.find((c) => Number(c.coil_no) === coilNo);\n    if (!coilObj) {\n        return sendError(404, `Coil ${coilNo} not found in ${targetDevice.mac} / ${targetRoom}`);\n    }\n\n    const nextValues = { ...coilObj };\n    for (const field of ALLOWED_FIELDS) {\n        if (isProvided(patch[field])) {\n            const num = parseStrictNumber(patch[field]);\n            if (num === null) {\n                return sendError(400, `Invalid number for '${field}' on coil ${coilNo}`);\n            }\n            nextValues[field] = num;\n        }\n    }\n\n    if (Number.isFinite(nextValues.min_temp) && Number.isFinite(nextValues.max_temp) && nextValues.min_temp > nextValues.max_temp) {\n        return sendError(400, `Coil ${coilNo}: min_temp (${nextValues.min_temp}) must be <= max_temp (${nextValues.max_temp})`);\n    }\n    if (Number.isFinite(nextValues.defrost_min) && Number.isFinite(nextValues.defrost_max) && nextValues.defrost_min > nextValues.defrost_max) {\n        return sendError(400, `Coil ${coilNo}: defrost_min (${nextValues.defrost_min}) must be <= defrost_max (${nextValues.defrost_max})`);\n    }\n\n    validatedUpdates.push({ coilObj, nextValues });\n}\n\n// ผ่านการตรวจสอบทั้งหมดแล้ว ค่อยอัปเดตจริง\ntargetRoomObj.room = targetRoom;\nif (body.setpoint_group !== undefined && body.setpoint_group !== null) {\n    targetRoomObj.setpoint_group = String(body.setpoint_group).trim();\n}\n\nfor (const { coilObj, nextValues } of validatedUpdates) {\n    for (const field of ALLOWED_FIELDS) {\n        if (nextValues[field] !== undefined) {\n            coilObj[field] = nextValues[field];\n        }\n    }\n}\n\nmsg.updatedResult = { mac: targetDevice.mac, ...targetRoomObj };\nmsg.filename = \"/data/room_setpoints.json\";\nmsg.payload = JSON.stringify(config, null, 2);\n\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1070,
+        "y": 3020,
+        "wires": [
+            [
+                "c4b0a4ce2954b0c8"
+            ],
+            [
+                "e5560396c00db60f"
+            ]
+        ]
+    },
+    {
+        "id": "c4b0a4ce2954b0c8",
+        "type": "file",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Write room_setpoints.json",
+        "filename": "filename",
+        "filenameType": "msg",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "true",
+        "encoding": "utf8",
+        "x": 1310,
+        "y": 3020,
+        "wires": [
+            [
+                "c0c62614654c70b1",
+                "80d7832bfce8547f"
+            ]
+        ]
+    },
+    {
+        "id": "c0c62614654c70b1",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "response",
+        "func": "const headers = msg.req && msg.req.headers ? msg.req.headers : {};\nconst ip = headers[\"cf-connecting-ip\"] || String(headers[\"x-forwarded-for\"] || \"\").split(\",\")[0].trim() || (msg.req && msg.req.ip) || \"\";\nconst r = msg.updatedResult || {};\nconst target = r.mac ? `${r.mac} / ${r.room || \"\"}` : (r.room || \"\");\n\nconst logMsg = {\n    payload: {\n        timestamp: new Date(),\n        category: \"SETPOINT\",\n        action: \"ROOM_SETPOINTS_SAVE\",\n        status: \"success\",\n        username: msg.jwt?.username || \"\",\n        name: msg.jwt?.name || \"\",\n        level: msg.jwt?.level || \"\",\n        method: msg.req?.method || \"POST\",\n        endpoint: msg.req?.originalUrl || msg.req?.url || \"/api/save/room_setpoints\",\n        target,\n        ip,\n        user_agent: String(headers[\"user-agent\"] || \"\").slice(0, 200),\n        message: `บันทึก Setpoint ห้อง ${target}`,\n        details: {\n            mac: r.mac || \"\",\n            room: r.room || \"\",\n            setpoint_group: r.setpoint_group || \"\",\n            coils_count: Array.isArray(r.coils) ? r.coils.length : 0\n        }\n    }\n};\n\nmsg.statusCode = 200;\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\"\n};\nmsg.payload = {\n    success: true,\n    message: \"Room setpoints updated\",\n    data: msg.updatedResult\n};\nreturn [msg, logMsg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1520,
+        "y": 3020,
+        "wires": [
+            [
+                "e5560396c00db60f"
+            ],
+            [
+                "4b6f7b193b47bc6e"
+            ]
+        ]
+    },
+    {
+        "id": "b7e12a9c4d8f0101",
+        "type": "catch",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Catch File Error",
+        "scope": [
+            "fa48330c59b0d04b",
+            "c4b0a4ce2954b0c8"
+        ],
+        "uncaught": false,
+        "x": 940,
+        "y": 3140,
+        "wires": [
+            [
+                "b7e12a9c4d8f0102"
+            ]
+        ]
+    },
+    {
+        "id": "b7e12a9c4d8f0102",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Handle File Error",
+        "func": "const errMsg = msg.error && msg.error.message ? msg.error.message : \"File read/write error\";\nconst headers = msg.req && msg.req.headers ? msg.req.headers : {};\nconst ip = headers[\"cf-connecting-ip\"] || String(headers[\"x-forwarded-for\"] || \"\").split(\",\")[0].trim() || (msg.req && msg.req.ip) || \"\";\nconst body = msg.updateBody || {};\nconst target = body.mac ? `${body.mac} / ${body.room || \"\"}` : (body.room || \"\");\n\nconst logMsg = {\n    payload: {\n        timestamp: new Date(),\n        category: \"SETPOINT\",\n        action: \"ROOM_SETPOINTS_SAVE\",\n        status: \"failed\",\n        username: msg.jwt?.username || \"\",\n        name: msg.jwt?.name || \"\",\n        level: msg.jwt?.level || \"\",\n        method: msg.req?.method || \"POST\",\n        endpoint: msg.req?.originalUrl || msg.req?.url || \"/api/save/room_setpoints\",\n        target,\n        ip,\n        user_agent: String(headers[\"user-agent\"] || \"\").slice(0, 200),\n        message: `บันทึก Setpoint ล้มเหลว: ${errMsg}`\n    }\n};\n\nmsg.statusCode = 500;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.payload = {\n    success: false,\n    message: \"Failed to process room_setpoints.json: \" + errMsg\n};\nreturn [msg, logMsg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1190,
+        "y": 3140,
+        "wires": [
+            [
+                "e5560396c00db60f"
+            ],
+            [
+                "4b6f7b193b47bc6e"
+            ]
+        ]
+    },
+    {
+        "id": "e5560396c00db60f",
+        "type": "http response",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "statusCode": "",
+        "headers": {
+            "Content-Type": "application/json"
+        },
+        "x": 1410,
+        "y": 3100,
+        "wires": []
+    },
+    {
+        "id": "80d7832bfce8547f",
+        "type": "debug",
+        "z": "43d643e7c6f2c9d5",
+        "name": "POST Output",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1520,
+        "y": 2980,
+        "wires": []
+    },
+    {
+        "id": "4b6f7b193b47bc6e",
+        "type": "link out",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Send to SystemLogs",
+        "mode": "link",
+        "links": [
+            "1bbf9666f3bc9ca6"
+        ],
+        "x": 1645,
+        "y": 3140,
+        "wires": []
+    },
+    {
+        "id": "c113d6c8fa7c465a",
+        "type": "debug",
+        "z": "43d643e7c6f2c9d5",
+        "name": "debug 39",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 420,
+        "y": 3000,
         "wires": []
     },
     {
@@ -4961,7 +5039,7 @@
         "uriTabActive": "tab-uri-simple"
     },
     {
-        "id": "94e53f3e9e011046",
+        "id": "b603775f4b88b71d",
         "type": "global-config",
         "env": [],
         "modules": {

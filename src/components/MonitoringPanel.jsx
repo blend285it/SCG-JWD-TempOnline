@@ -69,14 +69,26 @@ export default function MonitoringPanel({
   const menuRef = useRef(null)
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
 
+  const visibleCoils = coils.filter(
+    (coil) =>
+      !coil.isSetpoint &&
+      !/\bset[\s_-]?point\b/i.test(coil.name ?? ''),
+  )
+  const setpointCoil = coils.find(
+    (coil) =>
+      coil.isSetpoint ||
+      /\bset[\s_-]?point\b/i.test(coil.name ?? ''),
+  )
+  const setpointValue =
+    setpointCoil && Number.isFinite(setpointCoil.temp)
+      ? setpointCoil.temp
+      : null
   const over = coils.some(
     (coil) =>
       !coil.isSetpoint &&
+      !/\bset[\s_-]?point\b/i.test(coil.name ?? '') &&
       (coil.temp < coilLimits[coil.index].min || coil.temp > coilLimits[coil.index].max),
   )
-  const setpointRanges = Object.values(coilLimits)
-  const minimumSetpoint = Math.min(...setpointRanges.map((range) => range.min))
-  const maximumSetpoint = Math.max(...setpointRanges.map((range) => range.max))
 
   const choose = (action) => {
     setMenuOpen(false)
@@ -249,8 +261,6 @@ export default function MonitoringPanel({
               <Stat label="Avg" value={`${data.stats.avg.toFixed(1)}°`} />
               <Stat label="Min" value={`${data.stats.min.toFixed(1)}°`} />
               <Stat label="Max" value={`${data.stats.max.toFixed(1)}°`} />
-              <Stat label="Min setpoint" value={`${minimumSetpoint.toFixed(1)}°`} />
-              <Stat label="Max setpoint" value={`${maximumSetpoint.toFixed(1)}°`} />
               {data.hasDefrostData && (
                 <Stat label="Defrost" value={`${data.defrosts.length}×`} />
               )}
@@ -300,24 +310,25 @@ export default function MonitoringPanel({
           </h3>
           <div className="flex items-center gap-3">
             <span className="hidden text-[9px] font-medium text-slate-400 sm:inline">
-              {room.roomId ?? room.id} · {coils.length} readings
+              {room.roomId ?? room.id} · {visibleCoils.length} readings
             </span>
           </div>
         </div>
 
         <div className="grid gap-2.5 md:grid-cols-3">
-          {coils.length === 0 ? (
+          {visibleCoils.length === 0 ? (
             <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-4 text-center text-[11px] text-slate-500 md:col-span-3">
               No coil readings are available for this room and time range.
             </p>
-          ) : coils.map((coil) => (
-            <CoilCard
-              key={coil.index}
-              coil={coil}
-              limits={coilLimits[coil.index]}
-              defrosting={Boolean(defrosting[`${room.id}-${coil.index}`])}
-            />
-          ))}
+          ) : visibleCoils.map((coil) => (
+              <CoilCard
+                key={coil.index}
+                coil={coil}
+                limits={coilLimits[coil.index]}
+                setpointValue={setpointValue}
+                defrosting={Boolean(defrosting[`${room.id}-${coil.index}`])}
+              />
+            ))}
         </div>
       </div>
     </main>

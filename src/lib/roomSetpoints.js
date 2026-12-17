@@ -19,6 +19,39 @@ function toFiniteNumber(value) {
   return Number(value)
 }
 
+function normalizeCoils(rawCoils, context) {
+  if (!Array.isArray(rawCoils)) return null
+  const seenCoils = new Set()
+  return rawCoils.map((coil, coilIndex) => {
+    const coilNo = toFiniteNumber(coil?.coil_no)
+    const min = toFiniteNumber(coil?.min_temp)
+    const max = toFiniteNumber(coil?.max_temp)
+    const defrostMin = toFiniteNumber(coil?.defrost_min)
+    const defrostMax = toFiniteNumber(coil?.defrost_max)
+    if (
+      !Number.isInteger(coilNo) ||
+      !Number.isFinite(min) ||
+      !Number.isFinite(max) ||
+      !Number.isFinite(defrostMin) ||
+      !Number.isFinite(defrostMax) ||
+      seenCoils.has(coilNo)
+    ) {
+      throw new Error(`${context}, coil ${coilIndex + 1} is invalid.`)
+    }
+    seenCoils.add(coilNo)
+    return {
+      coilNo,
+      min,
+      max,
+      defrostMin,
+      defrostMax,
+      deviceId: String(coil.dev_id ?? coil.device ?? '').trim(),
+      pointId: String(coil.point_id ?? coil.point ?? '').trim(),
+      xwebUrl: typeof coil.xweb_url === 'string' ? coil.xweb_url.trim() : '',
+    }
+  })
+}
+
 export async function fetchRoomSetpoints(token, { signal } = {}) {
   if (!token) throw new Error('A login token is required to fetch room setpoints.')
 
@@ -85,7 +118,6 @@ export async function fetchRoomSetpoints(token, { signal } = {}) {
         !room ||
         typeof room.room !== 'string' ||
         !room.room.trim() ||
-        !Array.isArray(room.coils) ||
         typeof room.setpoint_group !== 'string' ||
         !room.setpoint_group.trim()
       ) {
@@ -100,45 +132,40 @@ export async function fetchRoomSetpoints(token, { signal } = {}) {
       }
       seenRooms.add(roomId)
 
-      const seenCoils = new Set()
-      const coils = room.coils.map((coil, coilIndex) => {
-        const coilNo = toFiniteNumber(coil?.coil_no)
-        const min = toFiniteNumber(coil?.min_temp)
-        const max = toFiniteNumber(coil?.max_temp)
-        const defrostMin = toFiniteNumber(coil?.defrost_min)
-        const defrostMax = toFiniteNumber(coil?.defrost_max)
-        if (
-          !Number.isInteger(coilNo) ||
-          !Number.isFinite(min) ||
-          !Number.isFinite(max) ||
-          !Number.isFinite(defrostMin) ||
-          !Number.isFinite(defrostMax) ||
-          seenCoils.has(coilNo)
-        ) {
-          throw new Error(
-            `Room setpoints item ${configurationIndex + 1}, room ${roomId}, coil ${coilIndex + 1} is invalid.`,
-          )
-        }
-        seenCoils.add(coilNo)
+      const primaryContext = `Room setpoints item ${configurationIndex + 1}, room ${roomId}`
+      const coils = normalizeCoils(room.coils, primaryContext)
+      if (!coils && !room.groups && !room.setpoint_groups) {
+        throw new Error(`${primaryContext} must include coils or a groups object.`)
+      }
 
-        return {
-          coilNo,
-          min,
-          max,
-          defrostMin,
-          defrostMax,
-          deviceId: String(coil.dev_id ?? coil.device ?? '').trim(),
-          pointId: String(coil.point_id ?? coil.point ?? '').trim(),
-          xwebUrl: typeof coil.xweb_url === 'string' ? coil.xweb_url.trim() : '',
-        }
-      })
+      const setpointGroups = {}
+      const groupsPayload = room.groups ?? room.setpoint_groups
+      if (groupsPayload && typeof groupsPayload === 'object' && !Array.isArray(groupsPayload)) {
+        Object.entries(groupsPayload).forEach(([groupName, groupValue]) => {
+          const rawCoils = Array.isArray(groupValue) ? groupValue : groupValue?.coils
+          const normalized = normalizeCoils(rawCoils, `${primaryContext}, ${groupName}`)
+          if (normalized) setpointGroups[groupName] = normalized
+        })
+      } else if (Array.isArray(groupsPayload)) {
+        groupsPayload.forEach((group, groupIndex) => {
+          const groupName = group?.name ?? group?.group ?? group?.setpoint_group
+          if (!groupName) return
+          const normalized = normalizeCoils(
+            group.coils,
+            `${primaryContext}, group ${groupIndex + 1}`,
+          )
+          if (normalized) setpointGroups[String(groupName)] = normalized
+        })
+      }
+      if (coils) setpointGroups[room.setpoint_group] = coils
 
       return {
         roomId,
         fullName: typeof room.fullName === 'string' ? room.fullName : room.room.trim(),
         zone: typeof room.group === 'string' ? room.group : '',
         setpointGroup: room.setpoint_group.trim(),
-        coils,
+        coils: setpointGroups[room.setpoint_group] ?? coils ?? [],
+        setpointGroups,
       }
     })
 

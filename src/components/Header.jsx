@@ -119,25 +119,27 @@ export default function Header({
               onClick={() => onOpenModal('users')}
               active={activeModal === 'users'}
             />
-            <NavButton
-              icon={SlidersHorizontal}
-              label="Setpoint"
-              onClick={() => onOpenModal('setpoint')}
-              active={activeModal === 'setpoint'}
-            />
-            <NavButton
-              icon={CalendarClock}
-              label="Defrost settings"
-              onClick={() => onOpenModal('defrostSettings')}
-              active={activeModal === 'defrostSettings'}
-            />
             {isAdministrator && (
-              <NavButton
-                icon={ScrollText}
-                label="System logs"
-                onClick={() => onOpenModal('systemLogs')}
-                active={activeModal === 'systemLogs'}
-              />
+              <>
+                <NavButton
+                  icon={SlidersHorizontal}
+                  label="Setpoint"
+                  onClick={() => onOpenModal('setpoint')}
+                  active={activeModal === 'setpoint'}
+                />
+                <NavButton
+                  icon={CalendarClock}
+                  label="Defrost settings"
+                  onClick={() => onOpenModal('defrostSettings')}
+                  active={activeModal === 'defrostSettings'}
+                />
+                <NavButton
+                  icon={ScrollText}
+                  label="System logs"
+                  onClick={() => onOpenModal('systemLogs')}
+                  active={activeModal === 'systemLogs'}
+                />
+              </>
             )}
             <NavButton icon={LogOut} label="Logout" tone="danger" onClick={onLogout} />
           </nav>

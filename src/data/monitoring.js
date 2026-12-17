@@ -29,7 +29,7 @@ export const SERIES_META = [
   { id: 's3', name: 'Room Temp.3', short: 'Temp 3', color: '#10B981', coil: 3 },
 ]
 
-export const SETPOINT_GROUPS = ['Group 1', 'Group 2', 'Group 3', 'Group 4']
+export const SETPOINT_GROUPS = Array.from({ length: 10 }, (_, index) => `Group ${index + 1}`)
 
 export const DEFAULT_SETPOINTS = Object.fromEntries(
   ROOMS.map((room) => [
