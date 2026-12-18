@@ -293,7 +293,11 @@ export default function MonitoringPanel({
               <CoilCard
                 key={coil.index}
                 coil={coil}
-                limits={coilLimits[coil.index]}
+                limits={
+                  coilLimits?.[coil.index] ??
+                  coilLimits?.[String(coil.index)] ??
+                  { min: '', max: '' }
+                }
                 defrosting={Boolean(defrosting[`${room.id}-${coil.index}`])}
               />
             ))}

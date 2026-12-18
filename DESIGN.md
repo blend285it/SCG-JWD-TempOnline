@@ -36,16 +36,16 @@ Header/sidebar ใช้ industrial dark SCADA palette ส่วน content ห�
 
 กำหนดใน `tailwind.config.js`
 
-| Token | ค่า | การใช้ |
-| --- | --- | --- |
-| `scada.bg` | `#041c32` | พื้นหลังหลัก |
+| Token           | ค่า       | การใช้                 |
+| --------------- | --------- | ---------------------- |
+| `scada.bg`      | `#041c32` | พื้นหลังหลัก           |
 | `scada.sidebar` | `#06284a` | sidebar/header/control |
-| `scada.card` | `#093663` | card/control |
-| `scada.border` | `#114a82` | border/divider |
-| `scada.accent` | `#0078d4` | accent |
-| `temp.active` | `#00F5D4` | active status |
-| `temp.defrost` | `#38BDF8` | defrost |
-| `temp.alert` | `#EF4444` | alert |
+| `scada.card`    | `#093663` | card/control           |
+| `scada.border`  | `#114a82` | border/divider         |
+| `scada.accent`  | `#0078d4` | accent                 |
+| `temp.active`   | `#00F5D4` | active status          |
+| `temp.defrost`  | `#38BDF8` | defrost                |
+| `temp.alert`    | `#EF4444` | alert                  |
 
 Chart มี palette หลักของ coil และ fallback สำหรับ coil ที่เกินชุด static
 

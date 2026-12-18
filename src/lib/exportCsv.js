@@ -61,7 +61,10 @@ export function exportRoomCsv(room, data) {
 export async function exportAllRoomsExcel(rooms, setpoints, telemetryByRoom) {
   const workbook = new ExcelJS.Workbook()
   const exportedAt = new Date().toISOString()
-  const toExcelNumber = (value) => Number(value.toFixed(2))
+  const toExcelNumber = (value) => {
+    const number = Number(value)
+    return Number.isFinite(number) ? Number(number.toFixed(2)) : null
+  }
   const usedWorksheetNames = new Set()
 
   rooms.forEach((room) => {
@@ -115,8 +118,14 @@ export async function exportAllRoomsExcel(rooms, setpoints, telemetryByRoom) {
           temp: series.values[index],
         }))
         .filter((coil) => Number.isFinite(coil.temp))
-      const belowMin = temperatureCoils.some((coil) => coil.temp < limits[coil.coil].min)
-      const aboveMax = temperatureCoils.some((coil) => coil.temp > limits[coil.coil].max)
+      const belowMin = temperatureCoils.some((coil) => {
+        const minimum = Number(limits?.[coil.coil]?.min)
+        return Number.isFinite(minimum) && coil.temp < minimum
+      })
+      const aboveMax = temperatureCoils.some((coil) => {
+        const maximum = Number(limits?.[coil.coil]?.max)
+        return Number.isFinite(maximum) && coil.temp > maximum
+      })
       worksheet.addRow([
         new Date(timestamp),
         room.roomId || room.id,
@@ -126,10 +135,10 @@ export async function exportAllRoomsExcel(rooms, setpoints, telemetryByRoom) {
           ? toExcelNumber(Math.max(...temperatureCoils.map((coil) => coil.temp)))
           : null,
         ...SERIES_META.flatMap((series) => [
-          toExcelNumber(limits[series.coil].min),
-          toExcelNumber(limits[series.coil].max),
-          toExcelNumber(limits[series.coil].defrostMin),
-          toExcelNumber(limits[series.coil].defrostMax),
+          toExcelNumber(limits?.[series.coil]?.min),
+          toExcelNumber(limits?.[series.coil]?.max),
+          toExcelNumber(limits?.[series.coil]?.defrostMin),
+          toExcelNumber(limits?.[series.coil]?.defrostMax),
         ]),
         belowMin && aboveMax ? 'Outside range' : belowMin ? 'Below min' : aboveMax ? 'Above max' : 'Normal',
         exportedAt,

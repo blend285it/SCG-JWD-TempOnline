@@ -2,8 +2,12 @@ import { Fan, Snowflake, Target } from 'lucide-react'
 
 export default function CoilCard({ coil, limits, defrosting }) {
   const isSetpoint = coil.isSetpoint
-  const belowMin = !isSetpoint && coil.temp < limits.min
-  const aboveMax = !isSetpoint && coil.temp > limits.max
+  const minimum = Number(limits?.min)
+  const maximum = Number(limits?.max)
+  const belowMin =
+    !isSetpoint && Number.isFinite(minimum) && coil.temp < minimum
+  const aboveMax =
+    !isSetpoint && Number.isFinite(maximum) && coil.temp > maximum
   const outOfRange = belowMin || aboveMax
   const trend = Number.isFinite(coil.trend) ? coil.trend : 0
 

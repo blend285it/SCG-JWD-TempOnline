@@ -5,6 +5,7 @@ import MonitoringPanel from './components/MonitoringPanel'
 import Toast from './components/Toast'
 import LoginScreen from './components/LoginScreen'
 import HomeImageModal from './components/modals/HomeImageModal'
+import NewsFeedImageModal from './components/modals/NewsFeedImageModal'
 import UserManagementModal from './components/modals/UserManagementModal'
 import SetpointModal from './components/modals/SetpointModal'
 import DefrostModal from './components/modals/DefrostModal'
@@ -19,7 +20,7 @@ import {
 } from './data/monitoring'
 import { formatDuration, formatRange, parseLocalInput, toLocalInput } from './lib/format'
 import { exportAllRoomsExcel, exportRoomCsv } from './lib/exportCsv'
-import { fetchNewsFeed, saveNewsFeedImage } from './lib/newsFeed'
+import { fetchNewsFeed } from './lib/newsFeed'
 import { authenticate, fetchUsers, getTokenExpiration } from './lib/auth'
 import { fetchConfigurations } from './lib/configuration'
 import { buildRoomTelemetry, fetchTelemetry } from './lib/telemetry'
@@ -1526,32 +1527,6 @@ export default function App() {
     [notify],
   )
 
-  const handleAddImages = useCallback(
-    async (files) => {
-      if (!authToken) return
-      const file = files[0]
-      if (!file) return
-      try {
-        await saveNewsFeedImage(authToken, file)
-      } catch (error) {
-        notify(error instanceof Error ? error.message : 'Unable to save the News Feed image.', 'warning')
-        return
-      }
-
-      try {
-        await refreshGallery()
-      } catch {
-        setGalleryLoading(false)
-        notify('Images were saved, but the gallery could not be refreshed.', 'warning')
-        return
-      }
-      notify(
-        'Home popup updated with the new News Feed image.',
-      )
-    },
-    [authToken, refreshGallery, notify],
-  )
-
   if (!isAuthenticated) {
     return (
       <LoginScreen
@@ -1660,7 +1635,7 @@ export default function App() {
         <UserManagementModal
           open={modal === 'users'}
           onClose={closeModal}
-          onAddImages={handleAddImages}
+          onOpenNewsFeed={() => setModal('newsFeed')}
           imageCount={gallery.length}
           users={users}
           availableRooms={userAvailableRooms}
@@ -1670,6 +1645,17 @@ export default function App() {
           onNotify={notify}
           usersLoading={usersLoading}
           usersError={usersError}
+        />
+      )}
+      {isAdministrator && (
+        <NewsFeedImageModal
+          open={modal === 'newsFeed'}
+          onClose={closeModal}
+          token={authToken}
+          image={gallery[0]}
+          imageLoading={galleryLoading}
+          onChanged={refreshGallery}
+          onNotify={notify}
         />
       )}
       <HomeImageModal

@@ -46,30 +46,43 @@ function normalizeRecord(record, recordIndex, requestedMac) {
   if (!Number.isFinite(timestamp)) {
     throw new Error(`/api/data item ${recordIndex + 1} must include a valid timestamp.`)
   }
-  const rooms = Array.isArray(record.room)
-    ? record.room.map((room, roomIndex) => [String(roomIndex), room])
-    : isRecord(record.room)
-      ? Object.entries(record.room)
+  const roomPayload = record.room ?? record.rooms
+  const rooms = Array.isArray(roomPayload)
+    ? roomPayload.map((room, roomIndex) => [String(roomIndex), room])
+    : isRecord(roomPayload)
+      ? Object.entries(roomPayload)
       : null
   if (!rooms) {
     throw new Error(`/api/data item ${recordIndex + 1} must include a room object or room array.`)
   }
 
-  return rooms.map(([roomKey, room]) => {
-    if (!isRecord(room) || !Array.isArray(room.coils)) {
-      throw new Error(`/api/data item ${recordIndex + 1} room ${roomKey} must include a coils array.`)
+  const normalizedByRoom = new Map()
+  rooms.forEach(([roomKey, room]) => {
+    if (!isRecord(room)) {
+      throw new Error(`/api/data item ${recordIndex + 1} room ${roomKey} must be an object.`)
+    }
+
+    const rawCoils = room.coils ?? room.Coils
+    const coilEntries = Array.isArray(rawCoils)
+      ? rawCoils.map((coil, coilIndex) => [String(coilIndex), coil])
+      : isRecord(rawCoils)
+        ? Object.entries(rawCoils)
+        : null
+    if (!coilEntries) {
+      throw new Error(`/api/data item ${recordIndex + 1} room ${roomKey} must include a coils array or object.`)
     }
 
     const seenCoils = new Set()
     const coils = []
-    room.coils.forEach((coil) => {
-      const rawCoilNo = coil?.coil_no
+    coilEntries.forEach(([coilKey, coil]) => {
+      if (!isRecord(coil)) return
+      const rawCoilNo = coil.coil_no ?? coil.coilNo ?? coil.coil ?? coil.index ?? coilKey
       const coilNo =
         typeof rawCoilNo === 'number' ||
           (typeof rawCoilNo === 'string' && rawCoilNo.trim() !== '')
           ? Number(rawCoilNo)
           : Number.NaN
-      const rawValue = coil?.value
+      const rawValue = coil.value ?? coil.temp ?? coil.temperature
       const value =
         typeof rawValue === 'number' ||
           (typeof rawValue === 'string' && rawValue.trim() !== '')
@@ -100,23 +113,33 @@ function normalizeRecord(record, recordIndex, requestedMac) {
       })
     })
 
-    if (coils.length === 0) return null
-
+    if (coils.length === 0) return
     const rawRoomId =
-      typeof room.room === 'string' && room.room.trim() ? room.room : roomKey
-
-    return {
-      roomId: normalizeRoomId(rawRoomId),
-      roomName: typeof room.fullName === 'string' ? room.fullName : '',
+      room.room ?? room.room_id ?? room.roomId ?? room.roomID ?? room.id
+    const roomIdValue =
+      typeof rawRoomId === 'string' || typeof rawRoomId === 'number'
+        ? String(rawRoomId).trim()
+        : ''
+    const roomId = normalizeRoomId(roomIdValue || roomKey)
+    const existing = normalizedByRoom.get(roomId)
+    const mergedCoils = new Map(existing?.coils.map((coil) => [coil.coilNo, coil]) ?? [])
+    coils.forEach((coil) => mergedCoils.set(coil.coilNo, coil))
+    normalizedByRoom.set(roomId, {
+      roomId,
+      roomName: typeof room.fullName === 'string' && room.fullName.trim()
+        ? room.fullName
+        : existing?.roomName ?? '',
+      coils: [...mergedCoils.values()],
       timestamp,
       timestampIso: new Date(timestamp).toISOString(),
       recordId: normalizeId(record._id ?? record.id),
       mac: typeof record.mac === 'string' && record.mac.trim()
         ? record.mac.trim()
         : requestedMac,
-      coils,
-    }
-  }).filter(Boolean)
+    })
+  })
+
+  return [...normalizedByRoom.values()]
 }
 
 export async function fetchTelemetry(token, mac, key, { signal } = {}) {

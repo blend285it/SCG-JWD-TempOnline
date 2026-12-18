@@ -161,7 +161,7 @@ function TextField({ label, value, onChange, type = 'text', required, readOnly, 
 export default function UserManagementModal({
   open,
   onClose,
-  onAddImages,
+  onOpenNewsFeed,
   imageCount,
   users = [],
   availableRooms = [],
@@ -278,16 +278,6 @@ export default function UserManagementModal({
         rooms: group.rooms.map((room) => ({ ...room, allowed })),
       })),
     }))
-  }
-
-  const handleImageSelection = (event) => {
-    const files = Array.from(event.target.files ?? [])
-    event.target.value = ''
-    const validFiles = files.filter((file) => file.type.startsWith('image/'))
-    if (validFiles.length !== files.length) {
-      onNotify?.('Non-image files were skipped. Select image files only.', 'warning')
-    }
-    if (validFiles.length > 0) onAddImages(validFiles)
   }
 
   const handleSubmit = async (event) => {
@@ -696,16 +686,14 @@ export default function UserManagementModal({
                 <div className="flex flex-wrap items-center gap-2">
                   {isAdministrator && (
                     <>
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-700/70 bg-sky-950/60 px-3 py-2 text-[10px] font-semibold text-sky-200 transition hover:bg-sky-900">
+                      <button
+                        type="button"
+                        onClick={onOpenNewsFeed}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-700/70 bg-sky-950/60 px-3 py-2 text-[10px] font-semibold text-sky-200 transition hover:bg-sky-900"
+                      >
                         <ImagePlus className="h-3.5 w-3.5" />
                         Add image News Feeds
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleImageSelection}
-                          className="sr-only"
-                        />
-                      </label>
+                      </button>
                       <button
                         type="button"
                         onClick={startCreate}
