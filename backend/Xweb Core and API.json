@@ -4867,7 +4867,7 @@
         "type": "debug",
         "z": "43d643e7c6f2c9d5",
         "name": "debug 42",
-        "active": true,
+        "active": false,
         "tosidebar": true,
         "console": false,
         "tostatus": false,
@@ -5238,6 +5238,345 @@
         "wires": []
     },
     {
+        "id": "nf1_comment",
+        "type": "comment",
+        "z": "43d643e7c6f2c9d5",
+        "name": "News Feed Image 1-1 (Single Image)",
+        "info": "",
+        "x": 250,
+        "y": 4840,
+        "wires": []
+    },
+    {
+        "id": "nf1_get_in",
+        "type": "http in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "url": "/api/news-feed/images",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 220,
+        "y": 4900,
+        "wires": [
+            [
+                "nf1_get_jwt"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_get_jwt",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "JWT Verify",
+        "func": "const headers = msg.req && msg.req.headers ? msg.req.headers : {};\nconst authHeader = headers.authorization || headers.Authorization || \"\";\n\nif (typeof authHeader !== \"string\") {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing or malformed Authorization header\" };\n    return [null, msg];\n}\n\nconst match = authHeader.trim().match(/^Bearer\\s+(.+)$/i);\nif (!match) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing or malformed Authorization header\" };\n    return [null, msg];\n}\n\nconst token = match[1].trim().replace(/^\"+|\"+$/g, \"\");\nif (!token) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing Bearer token\" };\n    return [null, msg];\n}\n\nconst secretKey = env.get(\"JWT\");\nif (!secretKey) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"JWT secret key is not configured\" };\n    return [null, msg];\n}\n\ntry {\n    msg.jwt = jwt.verify(token, secretKey);\n    return [msg, null];\n} catch (err) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: err.message };\n    return [null, msg];\n}",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "jwt",
+                "module": "jsonwebtoken"
+            }
+        ],
+        "x": 470,
+        "y": 4900,
+        "wires": [
+            [
+                "nf1_get_read"
+            ],
+            [
+                "nf1_resp"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_get_read",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Get Single Image Meta",
+        "func": "const IMAGE_DIR = \"/data/news-feed\";\nconst META_PATH = path.join(IMAGE_DIR, \"meta.json\");\n\ntry {\n    const raw = await fs.promises.readFile(META_PATH, \"utf8\");\n    const meta = JSON.parse(raw);\n    const filePath = path.join(IMAGE_DIR, path.basename(String(meta.filename || \"\")));\n    await fs.promises.access(filePath);\n\n    msg.statusCode = 200;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: true, data: meta };\n    return msg;\n} catch (err) {\n    if (err.code === \"ENOENT\") {\n        msg.statusCode = 200;\n        msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n        msg.payload = { success: true, data: null };\n        return msg;\n    }\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Failed to read image metadata: \" + err.message };\n    return msg;\n}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "fs",
+                "module": "fs"
+            },
+            {
+                "var": "path",
+                "module": "path"
+            }
+        ],
+        "x": 800,
+        "y": 4900,
+        "wires": [
+            [
+                "nf1_resp",
+                "afeb2e08a378d8a5"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_file_in",
+        "type": "http in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "url": "/api/news-feed/images/file",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 230,
+        "y": 4980,
+        "wires": [
+            [
+                "nf1_file_jwt"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_file_jwt",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "JWT Verify (Header or ?token)",
+        "func": "const headers = msg.req && msg.req.headers ? msg.req.headers : {};\nconst authHeader = headers.authorization || headers.Authorization || \"\";\nconst queryToken = msg.req && msg.req.query ? msg.req.query.token : \"\";\n\nlet token = \"\";\nif (typeof authHeader === \"string\" && authHeader.trim()) {\n    const match = authHeader.trim().match(/^Bearer\\s+(.+)$/i);\n    if (!match) {\n        msg.statusCode = 401;\n        msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n        msg.payload = { success: false, message: \"Malformed Authorization header\" };\n        return [null, msg];\n    }\n    token = match[1].trim().replace(/^\"+|\"+$/g, \"\");\n} else if (typeof queryToken === \"string\" && queryToken.trim()) {\n    token = queryToken.trim().replace(/^\"+|\"+$/g, \"\");\n}\n\nif (!token) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing Bearer token\" };\n    return [null, msg];\n}\n\nconst secretKey = env.get(\"JWT\");\nif (!secretKey) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"JWT secret key is not configured\" };\n    return [null, msg];\n}\n\ntry {\n    msg.jwt = jwt.verify(token, secretKey);\n    return [msg, null];\n} catch (err) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: err.message };\n    return [null, msg];\n}",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "jwt",
+                "module": "jsonwebtoken"
+            }
+        ],
+        "x": 530,
+        "y": 4980,
+        "wires": [
+            [
+                "nf1_file_read"
+            ],
+            [
+                "nf1_resp"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_file_read",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Read Single Image File",
+        "func": "const IMAGE_DIR = \"/data/news-feed\";\nconst META_PATH = path.join(IMAGE_DIR, \"meta.json\");\n\ntry {\n    const raw = await fs.promises.readFile(META_PATH, \"utf8\");\n    const meta = JSON.parse(raw);\n    const safeName = path.basename(String(meta.filename || \"\"));\n    if (!safeName) {\n        msg.statusCode = 404;\n        msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n        msg.payload = { success: false, message: \"Image not found\" };\n        return msg;\n    }\n\n    const filePath = path.join(IMAGE_DIR, safeName);\n    const etag = `\"${meta.size || 0}-${meta.updatedAtMs || 0}\"`;\n    const ifNoneMatch = msg.req && msg.req.headers ? msg.req.headers[\"if-none-match\"] : \"\";\n    if (ifNoneMatch && ifNoneMatch === etag) {\n        await fs.promises.access(filePath);\n        msg.statusCode = 304;\n        msg.headers = {\n            \"ETag\": etag,\n            \"Cache-Control\": \"private, no-cache\"\n        };\n        msg.payload = \"\";\n        return msg;\n    }\n\n    const buf = await fs.promises.readFile(filePath);\n    msg.statusCode = 200;\n    msg.headers = {\n        \"Content-Type\": meta.mimeType || \"application/octet-stream\",\n        \"Content-Length\": String(buf.length),\n        \"ETag\": etag,\n        \"Last-Modified\": new Date(meta.updatedAtMs || Date.now()).toUTCString(),\n        \"Cache-Control\": \"private, no-cache\",\n        \"X-Content-Type-Options\": \"nosniff\"\n    };\n    msg.payload = buf;\n    return msg;\n} catch (err) {\n    if (err.code === \"ENOENT\") {\n        msg.statusCode = 404;\n        msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n        msg.payload = { success: false, message: \"No image uploaded\" };\n        return msg;\n    }\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Failed to read image: \" + err.message };\n    return msg;\n}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "fs",
+                "module": "fs"
+            },
+            {
+                "var": "path",
+                "module": "path"
+            }
+        ],
+        "x": 810,
+        "y": 4960,
+        "wires": [
+            [
+                "nf1_resp"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_post_in",
+        "type": "http in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "url": "/api/news-feed/images",
+        "method": "post",
+        "upload": true,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 230,
+        "y": 5060,
+        "wires": [
+            [
+                "nf1_post_jwt"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_post_jwt",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "JWT Verify (Admin)",
+        "func": "const headers = msg.req && msg.req.headers ? msg.req.headers : {};\nconst authHeader = headers.authorization || headers.Authorization || \"\";\n\nif (typeof authHeader !== \"string\") {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing or malformed Authorization header\" };\n    return [null, msg];\n}\n\nconst match = authHeader.trim().match(/^Bearer\\s+(.+)$/i);\nif (!match) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing or malformed Authorization header\" };\n    return [null, msg];\n}\n\nconst token = match[1].trim().replace(/^\"+|\"+$/g, \"\");\nif (!token) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing Bearer token\" };\n    return [null, msg];\n}\n\nconst secretKey = env.get(\"JWT\");\nif (!secretKey) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"JWT secret key is not configured\" };\n    return [null, msg];\n}\n\ntry {\n    const decoded = jwt.verify(token, secretKey);\n    if (String(decoded?.level || \"\").trim().toLowerCase() !== \"administrator\") {\n        msg.statusCode = 403;\n        msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n        msg.payload = { success: false, message: \"Forbidden: Administrator access required\" };\n        return [null, msg];\n    }\n    msg.jwt = decoded;\n    return [msg, null];\n} catch (err) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: err.message };\n    return [null, msg];\n}",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "jwt",
+                "module": "jsonwebtoken"
+            }
+        ],
+        "x": 490,
+        "y": 5060,
+        "wires": [
+            [
+                "nf1_post_save"
+            ],
+            [
+                "nf1_resp"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_post_save",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Save & Replace Single Image",
+        "func": "const IMAGE_DIR = \"/data/news-feed\";\nconst META_PATH = path.join(IMAGE_DIR, \"meta.json\");\nconst MAX_BYTES = 5 * 1024 * 1024; // 5 MB\n\nfunction sendError(statusCode, message) {\n    msg.statusCode = statusCode;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message };\n    return msg;\n}\n\nfunction detectImageType(buf) {\n    if (!Buffer.isBuffer(buf) || buf.length < 12) return null;\n    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) {\n        return { ext: \".png\", mimeType: \"image/png\" };\n    }\n    if (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) {\n        return { ext: \".jpg\", mimeType: \"image/jpeg\" };\n    }\n    if (buf.slice(0, 4).toString(\"ascii\") === \"GIF8\") {\n        return { ext: \".gif\", mimeType: \"image/gif\" };\n    }\n    if (buf.slice(0, 4).toString(\"ascii\") === \"RIFF\" && buf.slice(8, 12).toString(\"ascii\") === \"WEBP\") {\n        return { ext: \".webp\", mimeType: \"image/webp\" };\n    }\n    return null;\n}\n\nlet fileBuffer = null;\nlet originalName = \"\";\nconst body = (msg.req && msg.req.body && typeof msg.req.body === \"object\")\n    ? msg.req.body\n    : (msg.payload && typeof msg.payload === \"object\" && !Buffer.isBuffer(msg.payload) ? msg.payload : {});\n\nif (Array.isArray(msg.req?.files) && msg.req.files.length > 0) {\n    const uploaded = msg.req.files[0];\n    fileBuffer = Buffer.isBuffer(uploaded.buffer) ? uploaded.buffer : Buffer.from(uploaded.buffer || []);\n    originalName = String(uploaded.originalname || \"upload\").trim();\n} else {\n    const b64Raw = body.image || body.imageBase64 || body.base64;\n    if (typeof b64Raw === \"string\" && b64Raw.trim()) {\n        const cleaned = b64Raw.trim().replace(/^data:image\\/[a-zA-Z0-9.+-]+;base64,/i, \"\");\n        fileBuffer = Buffer.from(cleaned, \"base64\");\n        originalName = String(body.filename || body.originalName || \"upload\").trim();\n    }\n}\n\nif (!fileBuffer || fileBuffer.length === 0) {\n    return sendError(400, \"No image file provided (use form-data 'file' or JSON 'imageBase64')\");\n}\n\nif (fileBuffer.length > MAX_BYTES) {\n    return sendError(413, `Image size exceeds ${MAX_BYTES / (1024 * 1024)} MB limit`);\n}\n\nconst detected = detectImageType(fileBuffer);\nif (!detected) {\n    return sendError(400, \"Invalid image format. Allowed: PNG, JPEG, WEBP, GIF\");\n}\n\nconst ts = Date.now();\nconst filename = `news-feed${detected.ext}`;\nconst fullPath = path.join(IMAGE_DIR, filename);\n\nlet oldFilename = null;\ntry {\n    const oldRaw = await fs.promises.readFile(META_PATH, \"utf8\");\n    const oldMeta = JSON.parse(oldRaw);\n    if (oldMeta?.filename) oldFilename = path.basename(String(oldMeta.filename));\n} catch (_) {}\n\nconst newMeta = {\n    filename,\n    originalName: path.basename(originalName || filename).slice(0, 150),\n    mimeType: detected.mimeType,\n    size: fileBuffer.length,\n    url: \"/api/news-feed/images/file\",\n    title: typeof body.title === \"string\" ? body.title.trim().slice(0, 200) : \"\",\n    uploadedBy: String(msg.jwt?.username || msg.jwt?.name || \"unknown\"),\n    updatedAt: new Date(ts).toISOString(),\n    updatedAtMs: ts\n};\n\ntry {\n    await fs.promises.mkdir(IMAGE_DIR, { recursive: true });\n    await fs.promises.writeFile(fullPath, fileBuffer);\n    await fs.promises.writeFile(META_PATH, JSON.stringify(newMeta, null, 2), \"utf8\");\n    if (oldFilename && oldFilename !== filename) {\n        await fs.promises.unlink(path.join(IMAGE_DIR, oldFilename)).catch(() => {});\n    }\n} catch (err) {\n    return sendError(500, \"Failed to save image: \" + err.message);\n}\n\nmsg.statusCode = 200;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.payload = {\n    success: true,\n    message: \"Image saved\",\n    data: newMeta\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "fs",
+                "module": "fs"
+            },
+            {
+                "var": "path",
+                "module": "path"
+            }
+        ],
+        "x": 830,
+        "y": 5020,
+        "wires": [
+            [
+                "nf1_resp"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_del_in",
+        "type": "http in",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "url": "/api/news-feed/images",
+        "method": "delete",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 230,
+        "y": 5140,
+        "wires": [
+            [
+                "nf1_del_jwt"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_del_jwt",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "JWT Verify (Admin)",
+        "func": "const headers = msg.req && msg.req.headers ? msg.req.headers : {};\nconst authHeader = headers.authorization || headers.Authorization || \"\";\n\nif (typeof authHeader !== \"string\") {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing or malformed Authorization header\" };\n    return [null, msg];\n}\n\nconst match = authHeader.trim().match(/^Bearer\\s+(.+)$/i);\nif (!match) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing or malformed Authorization header\" };\n    return [null, msg];\n}\n\nconst token = match[1].trim().replace(/^\"+|\"+$/g, \"\");\nif (!token) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Missing Bearer token\" };\n    return [null, msg];\n}\n\nconst secretKey = env.get(\"JWT\");\nif (!secretKey) {\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"JWT secret key is not configured\" };\n    return [null, msg];\n}\n\ntry {\n    const decoded = jwt.verify(token, secretKey);\n    if (String(decoded?.level || \"\").trim().toLowerCase() !== \"administrator\") {\n        msg.statusCode = 403;\n        msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n        msg.payload = { success: false, message: \"Forbidden: Administrator access required\" };\n        return [null, msg];\n    }\n    msg.jwt = decoded;\n    return [msg, null];\n} catch (err) {\n    msg.statusCode = 401;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: err.message };\n    return [null, msg];\n}",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "jwt",
+                "module": "jsonwebtoken"
+            }
+        ],
+        "x": 490,
+        "y": 5140,
+        "wires": [
+            [
+                "nf1_del_remove"
+            ],
+            [
+                "nf1_resp"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_del_remove",
+        "type": "function",
+        "z": "43d643e7c6f2c9d5",
+        "name": "Delete Single Image",
+        "func": "const IMAGE_DIR = \"/data/news-feed\";\nconst META_PATH = path.join(IMAGE_DIR, \"meta.json\");\n\ntry {\n    const raw = await fs.promises.readFile(META_PATH, \"utf8\");\n    const meta = JSON.parse(raw);\n    const safeName = path.basename(String(meta.filename || \"\"));\n\n    await fs.promises.unlink(META_PATH).catch(() => {});\n    if (safeName) {\n        await fs.promises.unlink(path.join(IMAGE_DIR, safeName)).catch(() => {});\n    }\n\n    msg.statusCode = 200;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: true, message: \"Image deleted\" };\n    return msg;\n} catch (err) {\n    if (err.code === \"ENOENT\") {\n        msg.statusCode = 404;\n        msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n        msg.payload = { success: false, message: \"No image to delete\" };\n        return msg;\n    }\n    msg.statusCode = 500;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { success: false, message: \"Failed to delete image: \" + err.message };\n    return msg;\n}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
+            {
+                "var": "fs",
+                "module": "fs"
+            },
+            {
+                "var": "path",
+                "module": "path"
+            }
+        ],
+        "x": 800,
+        "y": 5080,
+        "wires": [
+            [
+                "nf1_resp"
+            ]
+        ]
+    },
+    {
+        "id": "nf1_resp",
+        "type": "http response",
+        "z": "43d643e7c6f2c9d5",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 1210,
+        "y": 5020,
+        "wires": []
+    },
+    {
+        "id": "afeb2e08a378d8a5",
+        "type": "debug",
+        "z": "43d643e7c6f2c9d5",
+        "name": "debug 43",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1070,
+        "y": 4820,
+        "wires": []
+    },
+    {
         "id": "ad5e37d7d8e84a5a",
         "type": "mongodb4-client",
         "name": "",
@@ -5262,7 +5601,7 @@
         "uriTabActive": "tab-uri-simple"
     },
     {
-        "id": "97b11b58a4940747",
+        "id": "0778f9d1a74fc6ba",
         "type": "global-config",
         "env": [],
         "modules": {

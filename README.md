@@ -63,6 +63,7 @@ VITE_API_DEFROST_SETTINGS_ENDPOINT=/api/defrost-settings
 VITE_API_SAVE_DEFROST_SETTINGS_ENDPOINT=/api/save-defrost-settings
 VITE_API_SYSTEM_LOGS_ENDPOINT=/api/systemlogs
 VITE_API_EDITTEMP_LOGS_ENDPOINT=/api/editTempLogs
+VITE_API_NEWS_FEED_ENDPOINT=/api/news-feed/images
 ```
 
 ค่า endpoint เหล่านี้มี default ตามตารางด้านบนอยู่แล้ว

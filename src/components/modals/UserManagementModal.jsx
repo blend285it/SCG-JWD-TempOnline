@@ -702,7 +702,6 @@ export default function UserManagementModal({
                         <input
                           type="file"
                           accept="image/*"
-                          multiple
                           onChange={handleImageSelection}
                           className="sr-only"
                         />

@@ -19,7 +19,7 @@ import {
 } from './data/monitoring'
 import { formatDuration, formatRange, parseLocalInput, toLocalInput } from './lib/format'
 import { exportAllRoomsExcel, exportRoomCsv } from './lib/exportCsv'
-import { readGalleryImages, saveGalleryImages } from './lib/imageGallery'
+import { fetchNewsFeed, saveNewsFeedImage } from './lib/newsFeed'
 import { authenticate, fetchUsers, getTokenExpiration } from './lib/auth'
 import { fetchConfigurations } from './lib/configuration'
 import { buildRoomTelemetry, fetchTelemetry } from './lib/telemetry'
@@ -452,24 +452,30 @@ export default function App() {
 
   const refreshGallery = useCallback(async () => {
     setGalleryLoading(true)
-    const storedImages = await readGalleryImages()
-    const nextGallery = storedImages.map((image) => ({
-      id: image.id,
-      name: image.name,
-      src: URL.createObjectURL(image.blob),
-    }))
+    const newsFeed = await fetchNewsFeed(authToken)
     galleryRef.current.forEach((image) => URL.revokeObjectURL(image.src))
-    galleryRef.current = nextGallery
-    setGallery(nextGallery)
+    galleryRef.current = newsFeed
+      ? [{
+          id: newsFeed.metadata.filename,
+          name: newsFeed.metadata.originalName || newsFeed.metadata.filename || 'News Feed',
+          src: newsFeed.src,
+        }]
+      : []
+    setGallery(galleryRef.current)
     setGalleryLoading(false)
-  }, [])
+  }, [authToken])
 
   useEffect(() => {
-    refreshGallery().catch(() => {
+    if (!isAuthenticated || !authToken) {
+      setGallery([])
       setGalleryLoading(false)
-      notify('Unable to load saved images from this browser.', 'warning')
+      return
+    }
+    refreshGallery().catch((error) => {
+      setGalleryLoading(false)
+      notify(error instanceof Error ? error.message : 'Unable to load News Feed.', 'warning')
     })
-  }, [refreshGallery, notify])
+  }, [isAuthenticated, authToken, refreshGallery, notify])
 
   useEffect(() => {
     if (!isAuthenticated || !authToken) {
@@ -1522,10 +1528,13 @@ export default function App() {
 
   const handleAddImages = useCallback(
     async (files) => {
+      if (!authToken) return
+      const file = files[0]
+      if (!file) return
       try {
-        await saveGalleryImages(files)
-      } catch {
-        notify('Unable to save the selected images in this browser.', 'warning')
+        await saveNewsFeedImage(authToken, file)
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Unable to save the News Feed image.', 'warning')
         return
       }
 
@@ -1537,10 +1546,10 @@ export default function App() {
         return
       }
       notify(
-        `Home popup updated with ${files.length} image${files.length === 1 ? '' : 's'}.`,
+        'Home popup updated with the new News Feed image.',
       )
     },
-    [refreshGallery, notify],
+    [authToken, refreshGallery, notify],
   )
 
   if (!isAuthenticated) {
