@@ -1,120 +1,219 @@
-# Temperature Online — UI/UX and Application Design
+# Temperature Online — Architecture and UI/UX Design
 
-เอกสารนี้อธิบายระบบปัจจุบันจากโค้ดใน `src/`, `tailwind.config.js` และ `vite.config.js`
+เอกสารนี้อธิบายระบบตามโค้ดปัจจุบันใน `src/`, `tailwind.config.js` และ `vite.config.js`
 
 ## 1. ภาพรวม
 
-แอปเป็น React 18 dashboard สำหรับเชื่อม telemetry/room configuration จาก REST API ใช้ Vite 5 และ Tailwind CSS 3 และแยก shell เป็น:
+Temperature Online เป็น React dashboard สำหรับ monitoring ห้องเย็น/ห้องเก็บของเชิงอุตสาหกรรม โดยข้อมูล configuration และ Telemetry มาจาก REST API หลาย Host
 
-- หน้า Login
-- Header/navigation
-- Sidebar สำหรับห้องและช่วงเวลา
-- Monitoring panel สำหรับกราฟ/stats/coils
-- Modals สำหรับผู้ใช้, ห้อง, setpoint, defrost, logs และรูปภาพ
+หน้าที่หลัก:
+
+- Login และ session
+- Header/navigation และผู้ใช้ปัจจุบัน
+- Sidebar เลือกห้องและช่วงเวลา
+- Monitoring panel แสดง chart, stats และ coils
+- Modals สำหรับ users, rooms, setpoints, defrost, logs, chart edit และ gallery
 
 ## 2. Layout
 
-Desktop breakpoint `xl` ใช้ sidebar ด้านซ้ายและ monitoring panel ด้านขวา; จอเล็กจะวางเป็นคอลัมน์ซ้อนกัน
+Desktop breakpoint `xl` จัด sidebar ซ้ายและ monitoring panel ขวา; จอเล็กจะวางเป็นคอลัมน์ซ้อนกัน
 
 ```text
-+-------------------------------------------------------------+
-| Header                                                      |
-+----------------------+--------------------------------------+
-| Sidebar              | MonitoringPanel                      |
-| - user/status        | - room name/status                   |
-| - cold rooms/groups  | - temperature chart                  |
-| - time range         | - stats                              |
-| - refresh/export     | - coil cards                         |
-+----------------------+--------------------------------------+
++---------------------------------------------------------------+
+| Header                                                        |
++----------------------+----------------------------------------+
+| Sidebar              | MonitoringPanel                        |
+| - user/status        | - room name/status                     |
+| - room groups        | - temperature chart                    |
+| - time range         | - stats/coils                           |
+| - refresh/export     | - chart controls                        |
++----------------------+----------------------------------------+
 ```
 
-Header และ sidebar ใช้ชุด `scada-*` เป็นหลัก ส่วน monitoring content ใช้พื้นขาว/สไตล์ SCADA
+Header/sidebar ใช้ industrial dark SCADA palette ส่วน content หลักเป็น monitoring panel พื้นขาว
 
-## 3. สีและ Design Tokens
+## 3. Design Tokens
 
-หลักจาก `tailwind.config.js`:
+กำหนดใน `tailwind.config.js`
 
-| Token | ค่า | ใช้กับ |
+| Token | ค่า | การใช้ |
 | --- | --- | --- |
 | `scada.bg` | `#041c32` | พื้นหลังหลัก |
-| `scada.sidebar` | `#06284a` | header/sidebar/control |
-| `scada.card` | `#093663` | cards/buttons |
+| `scada.sidebar` | `#06284a` | sidebar/header/control |
+| `scada.card` | `#093663` | card/control |
 | `scada.border` | `#114a82` | border/divider |
 | `scada.accent` | `#0078d4` | accent |
-| `temp.active` | `#00F5D4` | active |
+| `temp.active` | `#00F5D4` | active status |
+| `temp.defrost` | `#38BDF8` | defrost |
 | `temp.alert` | `#EF4444` | alert |
 
-กราฟใช้สี series หลักและ fallback สำหรับ coil ที่นอกชุด static
+Chart มี palette หลักของ coil และ fallback สำหรับ coil ที่เกินชุด static
 
-## 4. Authentication และสิทธิ์
+## 4. State และ orchestration
 
-- `App.jsx` โหลด users ด้วย profile key ที่ขึ้นกับ token, username และ reload key
-- ตรวจสิทธิ์ห้องด้วย `room_permission`
-- ห้องในหน้า Dashboard มาจาก `userAvailableRooms.available_rooms`, normalized room ID และ permission
-- ถ้า `available_rooms` ว่าง โค้ดมี telemetry fallback สำหรับกรณีที่ยังไม่มีรายการห้องจาก users API
-- JWT claim `level: "Administrator"` ควบคุมแสดงฟีเจอร์บริหารใน UI
-- Backend ต้องเป็นผู้บังคับสิทธิ์จริงทุก endpoint
+[src/App.jsx](src/App.jsx) เป็น top-level orchestration layer รับผิดชอบ:
 
-## 5. Room และข้อมูล Telemetry
+- Authentication/session/JWT claims
+- Users และ room permission
+- Host configuration
+- Room setpoints และ defrost settings
+- Telemetry records หลาย MAC
+- เลือก room และช่วงเวลา
+- Refresh/export/chart edit
+- เปิดและปิด modal
+- Toast/runtime error
 
-รายการ Cold rooms ถูกจัดกลุ่มจาก `setpointGroup`, เรียงตามเลข group และกลุ่มที่ไม่มีค่าใช้ `Unassigned`
+Components ส่วนใหญ่เป็น presentation/container ที่รับข้อมูลและ callbacks จาก `App.jsx`
 
-ข้อมูล telemetry:
+## 5. Authentication และ authorization
 
-1. `/api/data` รับ `{ mac, key }`
-2. `key` ใช้ `24hr`, `3days`, `1week`, `2week` หรือ `custom`
-3. parser รองรับ `room` เป็น array และ object แบบเก่า
-4. room ID แบบ `room5`, `room 5`, `Room-5` จะ normalize เป็น `room5`
-5. coil ถูก normalize และรับ coil ทุก `coil_no` ที่ส่งมา (ไม่จำกัด 1–3)
-6. duplicate coil และค่าไม่ใช่ตัวเลขถูกตัด
-7. `buildRoomTelemetry()` กรองตามช่วงวันที่และ MAC แล้วสร้าง series
+1. Login ผ่าน `/api/users/auth`
+2. เก็บ token และ username ใน `localStorage`
+3. โหลด users และ `available_rooms` ผ่าน `/api/users`
+4. หา current user จาก username
+5. parse `room_permission`
+6. กรอง rooms ด้วย MAC และ room ID
 
-กราฟแสดงได้เฉพาะ coil และช่วง timestamp ที่มีข้อมูลพอสำหรับสร้าง complete samples ห้องที่ไม่มี telemetry แสดง empty state แต่ยังอยู่ในตัวเลือกห้อง
+JWT claim `level: "Administrator"` ใช้แสดงฟีเจอร์ที่ UI ควรอนุญาต เช่น user/setpoint/defrost/log/chart edit
 
-## 6. กราฟและ Coil
+ถ้า `available_rooms` ไม่มีรายการที่สร้างได้ ระบบจะมี telemetry fallback เฉพาะกรณีที่ไม่มี room จาก users API; รายชื่อสุดท้ายยังคงต้องผ่าน permission ก่อนแสดง
 
-`TemperatureChart` เป็น SVG chart:
+สิทธิ์ฝั่ง UI ไม่ใช่ security boundary Backend ต้องตรวจ token และ authorization ทุก endpoint และสิทธิ์ห้องต่อ request
 
-- สร้าง series จาก coil ล่าสุดที่ backend ส่งมา
-- ใช้ชื่อและหน่วยจาก coil; setpoint series ถูกระบุจากชื่อที่มีคำว่า set point
-- ใช้ point metadata สำหรับ chart edit
-- รองรับ legend/grid/defrost/refresh/export/fullscreen ตาม component
-- coil cards สร้างตามข้อมูล coil จริง
+## 6. Room model
 
-หาก room มี coil 4 หรือมากกว่า ระบบจะสร้าง series/coil card ตามข้อมูลที่ backend ส่งมา ขึ้นกับ complete samples และข้อมูลแต่ละ timestamp
+รายการ dashboard รวมข้อมูล:
 
-## 7. Sidebar และช่วงเวลา
+- MAC/Host
+- normalized room ID
+- room label/full name
+- setpoint group
+- configuration metadata
 
-Sidebar มี:
+Room ID normalize เช่น `room 5`, `Room-5`, `room5` ให้รูปแบบที่ใช้เปรียบเทียบเป็น `room...`
+ห้องถูกกรองและแยกตาม setpoint group ใน sidebar; ถ้าไม่มี group ใช้ `Unassigned`
 
-- ห้องแยกตาม setpoint group
-- preset 24 ชั่วโมง, 3 วัน, 1 สัปดาห์, 2 สัปดาห์
+Static [src/data/monitoring.js](src/data/monitoring.js) ใช้เป็น labels/presets/fallback ไม่ใช่แหล่งรายชื่อห้องหลัก
+
+## 7. Telemetry และช่วงเวลา
+
+1. โหลด configuration เพื่อรับ MAC/Host
+2. โหลด `/api/data` ด้วย `{ mac, key }` สำหรับแต่ละ Host ที่ผู้ใช้เข้าถึงได้
+3. Normalize record/room/coil
+4. กรอง record ตาม room/MAC และช่วงที่เลือกใน frontend
+5. `buildRoomTelemetry()` สร้าง complete samples และ series
+
+Preset key:
+
+- `24hr`
+- `3days`
+- `1week`
+- `2week`
+
+ช่วงกำหนดเองจะใช้ key `custom` ตามพฤติกรรมปัจจุบันและ backend ต้องรองรับ contract นี้ จากนั้น frontend จะกรอง timestamp ตาม From/To ที่ระบุ
+ต้องมี From < To และช่วงไม่เกิน 31 วัน
+Now ใช้เวลาปัจจุบันเป็น To
+
+### Room/coil normalization
+
+- `room` รองรับ array และ object
+- Room ID ถูก normalize
+- Duplicate coil และค่าไม่ใช่ตัวเลขถูกตัด
+- รองรับ coil มากกว่า 3
+- Coil setpoint ตรวจจากชื่อที่มีคำว่า set point
+- ห้องที่ไม่มี complete telemetry state ถูกแสดงเป็น empty state แต่ยังอยู่ในตัวเลือกห้องเมื่อ room ถูก permission
+
+## 8. Chart และ Coil
+
+[src/components/TemperatureChart.jsx](src/components/TemperatureChart.jsx) เป็น SVG chart ที่รับ series จาก telemetry
+
+- ใช้ชื่อและ unit จาก coil
+- สร้าง point metadata สำหรับ chart edit
+- รองรับ legend, grid, defrost annotation และ fullscreen ตาม component
+- สร้าง coil cards จากข้อมูล coil จริง
+
+`buildRoomTelemetry()` ใช้ coil ของ record ล่าสุดเป็นชุด coil; complete samples ต้องมี coil ในชุดนั้นครบจึงนำ timestamp ไปสร้างกราฟ
+
+Chart edit:
+
+- `pendingChartEdits` เก็บ draft
+- save ส่ง `/api/data/update`
+- permissions และ administrator claim ต้องผ่าน UI guard
+- Backend ยังต้อง validate ownership/room/record/coil
+
+## 9. Setpoints
+
+[src/components/modals/SetpointModal.jsx](src/components/modals/SetpointModal.jsx):
+
+- แสดงห้องที่ได้รับ permission จาก room setpoints API
+- รองรับ `Group 1`–`Group 10`
+- เลือก group เปลี่ยน draft โดยไม่เขียนทับ group อื่น
+- แสดง coil ตาม `room.coils`
+- บันทึก payload ต่อ room/MAC/group/coils
+
+ข้อมูลจาก `/api/room_setpoints` ถูก merge กับ fallback state ใน `App.jsx`
+ถ้า group API ไม่มี coil ครบ modal จะ normalize และเติมค่า fallback/ค่าเดิมให้ render ได้ โดยเฉพาะเพื่อป้องกัน `range[field]`/`range.min` ถูกอ่านจาก `undefined`
+
+แนวทางข้อมูลที่แนะนำคือ backend ต้องส่งค่าทุก coil ของแต่ละ group เพื่อให้ค่าที่แสดงและบันทึกตรงกับ configuration โดยไม่พึ่ง fallback
+
+## 10. Defrost
+
+[src/components/modals/DefrostSettingsModal.jsx](src/components/modals/DefrostSettingsModal.jsx) โหลด/บันทึก settings ผ่าน defrost APIs
+
+[src/components/modals/DefrostModal.jsx](src/components/modals/DefrostModal.jsx) และ state ใน `App.jsx` มี manual defrost UI ที่เป็น simulated local timer 12 วินาที
+ข้อความใน modal ระบุว่า manual cycle เป็น simulation และ automatic/physical control ไม่ควรถูกสรุปว่าเป็นคำสั่งอุปกรณ์จริงจนกว่าจะมี backend/device integration ที่ยืนยัน
+
+## 11. Sidebar และ Monitoring
+
+Sidebar:
+
+- ห้องจัดกลุ่มตาม setpoint group
+- presets 24 ชั่วโมง, 3 วัน, 1 สัปดาห์, 2 สัปดาห์
 - datetime-local From/To
 - Now toggle
 - Refresh
-- Export ห้องที่เลือกและ Export all
+- Export selected/all
 
-ช่วงต้องมี “From < To” และไม่เกิน 31 วัน; Now ใช้เวลาปัจจุบันเป็น end time
+Monitoring panel:
 
-## 8. API
+- room/host/status
+- temperature chart
+- avg/min/max
+- coil cards
+- refresh/export/fullscreen/grid/legend และ chart edit controls ตามสิทธิ์
 
-API client อยู่ใน `src/lib/` และเรียก same-origin endpoint ซึ่ง Vite proxy ส่งไป backend:
+## 12. API Integration
 
-- users/auth/users
-- all_configuration
-- data
-- data/update
-- room_setpoints/save
-- defrost-settings/save
-- systemlogs/editTempLogs
+API clients อยู่ใน `src/lib/` และเรียก same-origin endpoint
+Vite proxy ส่งไป backend:
 
-Vite dev server:
+- dev server: port `4000`
+- proxy context ค่าเริ่มต้น `/api`
+- proxy target ค่าเริ่มต้น `http://localhost:1880`
+- preview มี proxy configuration เดียวกัน
 
-- port `4000`
-- proxy `/api` ไป `VITE_API_PROXY_TARGET` ค่าเริ่มต้นใน `.env` คือ `http://192.168.202.93:1880`
-- ไม่ watch `backend/**`, `node_modules/**`, `.git/**`, `*.crdownload`, `*.tmp`, `*.download`
+Modules หลัก:
 
-## 9. โครงสร้างโค้ด
+- `auth.js`: login/users
+- `configuration.js`: host configuration
+- `telemetry.js`: normalize/build telemetry
+- `chartData.js`: chart edit API/ranges
+- `roomSetpoints.js`: room/setpoint API
+- `defrostSettings.js`: defrost settings API
+- `systemLogs.js`: logs API
+- `exportCsv.js`: CSV/Excel export
+- `imageGallery.js`: IndexedDB gallery
+- `format.js`: format/local datetime
+- `temperatureSimulation.js`: simulation helpers
+
+## 13. Storage
+
+- Auth token/username: `localStorage`
+- Legacy session fallback: `sessionStorage` ระหว่าง migration
+- Gallery: IndexedDB
+- Draft/pending runtime: React state
+
+## 14. โครงสร้างโค้ด
 
 ```text
 src/
@@ -128,9 +227,8 @@ src/
 │   ├── TemperatureChart.jsx
 │   ├── CoilCard.jsx
 │   └── modals/
-├── data/monitoring.js
+├── data/
+│   └── monitoring.js
 ├── hooks/
 └── lib/
 ```
-
-`App.jsx` ประสาน auth, users, permission, configuration, telemetry และ room selection ส่วน components รับผิดชอบการแสดงผลและ callback

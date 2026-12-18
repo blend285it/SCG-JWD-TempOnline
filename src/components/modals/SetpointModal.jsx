@@ -7,6 +7,41 @@ function getRoomKey(room) {
   return room.id ?? room.roomId
 }
 
+function getFallbackGroupLimits(room) {
+  return Object.fromEntries(
+    (room.coils ?? []).map((coil) => [
+      coil.coilNo,
+      {
+        min: coil.min ?? '',
+        max: coil.max ?? '',
+      },
+    ]),
+  )
+}
+
+function ensureRoomGroupLimits(room, roomSetpoints, group) {
+  const fallbackLimits = getFallbackGroupLimits(room)
+  const existingLimits = roomSetpoints.groups?.[group] ?? {}
+  const limits = Object.fromEntries(
+    (room.coils ?? []).map((coil) => [
+      coil.coilNo,
+      {
+        ...(fallbackLimits[coil.coilNo] ?? { min: '', max: '' }),
+        ...(existingLimits[coil.coilNo] ?? {}),
+      },
+    ]),
+  )
+
+  return {
+    ...roomSetpoints,
+    activeGroup: group,
+    groups: {
+      ...(roomSetpoints.groups ?? {}),
+      [group]: limits,
+    },
+  }
+}
+
 function copySetpoints(setpoints) {
   return Object.fromEntries(
     Object.entries(setpoints).map(([roomId, roomSetpoints]) => [
@@ -27,6 +62,7 @@ function copySetpoints(setpoints) {
 }
 
 function createRoomSetpoints(room) {
+  const fallbackLimits = getFallbackGroupLimits(room)
   return {
     activeGroup: room.setpointGroup,
     fullName: room.fullName,
@@ -35,11 +71,10 @@ function createRoomSetpoints(room) {
       SETPOINT_GROUPS.map((group) => [
         group,
         Object.fromEntries(
-          room.coils.map((coil) => [
+          (room.coils ?? []).map((coil) => [
             coil.coilNo,
             {
-              min: coil.min,
-              max: coil.max,
+              ...(fallbackLimits[coil.coilNo] ?? { min: '', max: '' }),
             },
           ]),
         ),
@@ -93,30 +128,34 @@ export default function SetpointModal({
   }
 
   const handleLimitChange = (room, group, coil, field, value) => {
-    updateRoom(room, (roomSetpoints) => ({
-      ...roomSetpoints,
-      groups: {
-        ...roomSetpoints.groups,
-        [group]: {
-          ...roomSetpoints.groups[group],
-          [coil]: {
-            ...roomSetpoints.groups[group][coil],
-            [field]: value,
+    updateRoom(room, (roomSetpoints) => {
+      const normalized = ensureRoomGroupLimits(room, roomSetpoints, group)
+      return {
+        ...normalized,
+        groups: {
+          ...normalized.groups,
+          [group]: {
+            ...normalized.groups[group],
+            [coil]: {
+              ...normalized.groups[group][coil],
+              [field]: value,
+            },
           },
         },
-      },
-    }))
+      }
+    })
   }
 
   const saveRoom = async (room) => {
     const roomId = room.roomId
     const roomKey = getRoomKey(room)
-    const roomSetpoints = draft[roomKey] ?? createRoomSetpoints(room)
+    const roomSetpoints = ensureRoomGroupLimits(
+      room,
+      draft[roomKey] ?? createRoomSetpoints(room),
+      draft[roomKey]?.activeGroup ?? room.setpointGroup,
+    )
     const selectedGroup = roomSetpoints.activeGroup ?? room.setpointGroup
-    const limits =
-      roomSetpoints.groups[selectedGroup] ??
-      roomSetpoints.groups[room.setpointGroup] ??
-      createRoomSetpoints(room).groups[room.setpointGroup]
+    const limits = roomSetpoints.groups[selectedGroup]
     const coils = []
 
     for (const coil of room.coils) {
@@ -327,10 +366,7 @@ export default function SetpointModal({
             const roomKey = getRoomKey(room)
             const roomSetpoints = draft[roomKey] ?? createRoomSetpoints(room)
             const group = roomSetpoints.activeGroup ?? room.setpointGroup
-            const limits =
-              roomSetpoints.groups[group] ??
-              roomSetpoints.groups[room.setpointGroup] ??
-              createRoomSetpoints(room).groups[group]
+            const limits = ensureRoomGroupLimits(room, roomSetpoints, group).groups[group]
             const isEditing = editingSetpointRoomKey === roomKey
             const isEditingRoomName = editingRoomKey === roomKey
 
@@ -428,7 +464,7 @@ export default function SetpointModal({
                       <span>Max Temp. °C</span>
                     </div>
                     {room.coils.map((coil) => {
-                      const range = limits[coil.coilNo]
+                      const range = limits[coil.coilNo] ?? { min: '', max: '' }
                       return (
                         <div
                           key={coil.coilNo}
@@ -476,16 +512,7 @@ export default function SetpointModal({
                       onChange={(event) => {
                         const selectedGroup = event.target.value
                         updateRoom(room, (current) => {
-                          return {
-                            ...current,
-                            activeGroup: selectedGroup,
-                            groups: {
-                              ...current.groups,
-                              [selectedGroup]:
-                                current.groups[selectedGroup] ??
-                                createRoomSetpoints(room).groups[selectedGroup],
-                            },
-                          }
+                            return ensureRoomGroupLimits(room, current, selectedGroup)
                         })
                       }}
                       className="h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-[10px] font-medium text-slate-700 outline-none focus:border-sky-400"
